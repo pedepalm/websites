@@ -405,9 +405,17 @@ body:has(.prepay) { min-height: auto; }
   padding: 36px 28px 72px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 48px;
+  grid-template-areas:
+    "left order"
+    "start discounts";
+  column-gap: 48px;
+  row-gap: 16px;
   align-items: start;
 }
+.checkout-left { grid-area: left; }
+.order { grid-area: order; }
+#btn-later { grid-area: start; }
+#demo-discounts { grid-area: discounts; }
 .account-box {
   background: #fff;
   border: 1px solid var(--line);
@@ -468,7 +476,6 @@ body:has(.prepay) { min-height: auto; }
   color: var(--primary);
 }
 .demo-discounts {
-  margin-top: 470px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
   color: #0d7a34;
@@ -494,10 +501,13 @@ body:has(.prepay) { min-height: auto; }
   width: 88px;
   font: inherit;
   font-size: 18px;
+  font-weight: 700;
   padding: 10px 12px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 8px;
-  color: var(--ink);
+  background: #34c759;
+  color: #fff;
+  caret-color: #fff;
 }
 .discount-pct span { font-weight: 700; }
 .checkout-left { display: flex; flex-direction: column; gap: 16px; }
@@ -587,7 +597,8 @@ body:has(.prepay) { min-height: auto; }
 }
 .btn-later {
   width: 100%;
-  margin-top: 14px;
+  margin-top: 0;
+  white-space: normal;
   background: #34c759;
   color: #fff;
   border: 0;
@@ -975,8 +986,14 @@ body:has(.prepay) { min-height: auto; }
 
 @media (max-width: 640px) {
   .location-bar, .main-nav, .featured, .genres, .showtime-page, .seat-heading, .checkout, .events, .prepay { padding-left: 14px; padding-right: 14px; }
-  .checkout { grid-template-columns: 1fr; }
-  .demo-discounts { margin-top: 16px; }
+  .checkout {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "left"
+      "order"
+      "start"
+      "discounts";
+  }
   .facts { flex-wrap: wrap; gap: 14px 22px; }
   .movie-title-row h1 { font-size: 28px; }
   .genre-grid { grid-template-columns: 1fr; }

@@ -97,9 +97,10 @@
             <p>We'd love to send you free or discounted offers on food, or if we have unused upgraded D-Box seats. Scan this QR code to receive any offers (will only send an hour or so before movie starts)</p>
           </div>
         </div>
-        <button class="btn-later" type="button" id="btn-later" hidden>START DEMO (2 hours before movie)<span class="btn-wait" aria-hidden="true"></span></button>
       </section>
     </div>
+
+    <button class="btn-later" type="button" id="btn-later" hidden>START DEMO (2 hours before movie)<span class="btn-wait" aria-hidden="true"></span></button>
 
     <section class="order" aria-label="Order">
       <div class="order-top">
@@ -117,26 +118,27 @@
         <div class="order-line"><span>Tax</span><span>$6.40</span></div>
         <div class="order-line total"><span>Total</span><span>$84.36</span></div>
         <div class="order-line" id="order-id-line" hidden><span>Order No.</span><span id="order-id"></span></div>
-        <div class="demo-discounts" id="demo-discounts" hidden>
-          <h2>Demo Discounts</h2>
-          <label for="seat-discount">D-Box Seat Discount</label>
-          <div class="discount-pct">
-            <input id="seat-discount" inputmode="numeric" value="15" autocomplete="off">
-            <span aria-hidden="true">%</span>
-          </div>
-          <label for="combo-discount">Combo Offer Discount</label>
-          <div class="discount-pct">
-            <input id="combo-discount" inputmode="numeric" value="30" autocomplete="off">
-            <span aria-hidden="true">%</span>
-          </div>
-          <label for="food-discount">Food Discount</label>
-          <div class="discount-pct">
-            <input id="food-discount" inputmode="numeric" value="0" autocomplete="off">
-            <span aria-hidden="true">%</span>
-          </div>
-        </div>
       </div>
     </section>
+
+    <div class="demo-discounts" id="demo-discounts" hidden>
+      <h2>Demo Discounts</h2>
+      <label for="seat-discount">D-Box Seat Discount</label>
+      <div class="discount-pct">
+        <input id="seat-discount" inputmode="numeric" value="15" autocomplete="off">
+        <span aria-hidden="true">%</span>
+      </div>
+      <label for="combo-discount">Combo Offer Discount</label>
+      <div class="discount-pct">
+        <input id="combo-discount" inputmode="numeric" value="30" autocomplete="off">
+        <span aria-hidden="true">%</span>
+      </div>
+      <label for="food-discount">Food Discount</label>
+      <div class="discount-pct">
+        <input id="food-discount" inputmode="numeric" value="0" autocomplete="off">
+        <span aria-hidden="true">%</span>
+      </div>
+    </div>
   </main>
 
   <div class="wxcc-dock" id="wxcc-auth-bar">
