@@ -172,6 +172,14 @@ function messagesUrl(phone) {
   return url.toString().replace(/\+/g, "%20");
 }
 
+function wholePercent(value) {
+  const text = String(value ?? "").trim();
+  if (!/^\d{1,3}$/.test(text)) return null;
+  const number = Number(text);
+  if (number > 100) return null;
+  return number;
+}
+
 function deviceKind() {
   const agent = navigator.userAgent || "";
   if (/Android/i.test(agent)) return "android";
@@ -202,6 +210,16 @@ if (checkoutTitle) {
     const fields = document.querySelector("#guest-fields");
     if (fields) fields.hidden = false;
     if (!orderId) orderId = newOrderId();
+  });
+
+  document.querySelectorAll(".discount-pct input").forEach((input) => {
+    input.dataset.last = input.value;
+    input.addEventListener("input", () => {
+      const digits = input.value.replace(/\D/g, "").slice(0, 3);
+      const next = digits === "" ? "" : String(Number(digits));
+      input.value = next !== "" && Number(next) > 100 ? input.dataset.last || "" : next;
+      input.dataset.last = input.value;
+    });
   });
 
   const phoneInput = document.querySelector("#phone");
@@ -271,6 +289,8 @@ if (checkoutTitle) {
     if (orderEl) orderEl.textContent = orderId;
     if (orderLine) orderLine.hidden = false;
     if (later) later.hidden = false;
+    const discounts = document.querySelector("#demo-discounts");
+    if (discounts) discounts.hidden = false;
   });
 
   document.querySelector("#btn-later")?.addEventListener("click", async (event) => {
@@ -281,6 +301,13 @@ if (checkoutTitle) {
     const visits = topEventVisits(3);
     if (!phone || !orderId) {
       showToast("Purchase could not be sent.");
+      return;
+    }
+    const seatDiscount = wholePercent(document.querySelector("#seat-discount")?.value);
+    const comboDiscount = wholePercent(document.querySelector("#combo-discount")?.value);
+    const discount = wholePercent(document.querySelector("#food-discount")?.value);
+    if (seatDiscount == null || comboDiscount == null || discount == null) {
+      showToast("Enter a whole number from 0 to 100.");
       return;
     }
     button.classList.add("is-working");
@@ -306,6 +333,9 @@ if (checkoutTitle) {
           privEventInterest: visits.length ? "yes" : "no",
           orderid: orderId,
           abcuserid,
+          seatDiscount,
+          comboDiscount,
+          discount,
           currentSeat1: "E11",
           currentSeat2: "E12",
           currentSeat3: "E13",

@@ -48,6 +48,15 @@ function webhookUrl() {
   return cleanSecret(process.env.CINEMARK_PURCHASE_WEBHOOK);
 }
 
+function wholePercent(value) {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100) return value;
+  const text = String(value ?? "").trim();
+  if (!/^\d{1,3}$/.test(text)) return null;
+  const number = Number(text);
+  if (number > 100) return null;
+  return number;
+}
+
 async function saveOrderId(phone, orderid) {
   const token = cleanSecret(process.env.AIRTABLE_TOKEN);
   const base = cleanSecret(process.env.AIRTABLE_BASE);
@@ -113,9 +122,15 @@ exports.handler = async (event) => {
     const privEventInterest = payload.privEventInterest === "yes" ? "yes" : "no";
     const orderid = String(payload.orderid || "").trim();
     const abcuserid = String(payload.abcuserid || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 200);
+    const seatDiscount = wholePercent(payload.seatDiscount);
+    const comboDiscount = wholePercent(payload.comboDiscount);
+    const discount = wholePercent(payload.discount);
     if (!PHONE.test(phone)) return json(400, { error: "Select a phone number." });
     if (!movieName) return json(400, { error: "Movie name is missing." });
     if (!ORDER_ID.test(orderid)) return json(400, { error: "Order id is missing." });
+    if (seatDiscount == null || comboDiscount == null || discount == null) {
+      return json(400, { error: "Enter a whole number from 0 to 100." });
+    }
 
     const saved = await saveOrderId(phone, orderid);
     if (!saved.ok) return json(saved.status, { error: saved.error });
@@ -126,7 +141,7 @@ exports.handler = async (event) => {
         "Content-Type": "application/json",
         Accept: "application/json"
       },
-      body: JSON.stringify({ phone, movieName, privEventInterest, orderid, abcuserid, ...PURCHASE_DETAILS }).replace(/:(17\.5|25\.5)([,}])/g, (_, amount, end) => `:${amount}0${end}`)
+      body: JSON.stringify({ phone, movieName, privEventInterest, orderid, abcuserid, seatDiscount, comboDiscount, discount, ...PURCHASE_DETAILS }).replace(/:(17\.5|25\.5)([,}])/g, (_, amount, end) => `:${amount}0${end}`)
     });
     if (!response.ok) return json(502, { error: "Could not send the purchase." });
     return json(200, { ok: true });
