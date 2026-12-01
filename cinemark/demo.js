@@ -285,6 +285,18 @@ if (checkoutTitle) {
     }
     button.classList.add("is-working");
     try {
+      const idResponse = await fetch("/.netlify/functions/cinemark-identity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone })
+      });
+      const idData = idResponse.ok ? await idResponse.json() : {};
+      if (!idData.lookupOk) {
+        button.classList.remove("is-working");
+        showToast("Purchase could not be sent.");
+        return;
+      }
+      abcuserid = String(idData.abcuserid || "");
       const response = await fetch("/.netlify/functions/cinemark-purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
