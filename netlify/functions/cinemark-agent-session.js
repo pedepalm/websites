@@ -66,7 +66,6 @@ function searchQuery(transid, from, to, listField) {
       from: ${from}
       to: ${to}
       filter: { interactionId: { equals: "${transid}" } }
-      pagination: { cursor: "0" }
     ) {
       ${listField} {
         sessionId
