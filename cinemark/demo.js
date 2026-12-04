@@ -359,8 +359,6 @@ if (checkoutTitle) {
         showToast("Purchase could not be sent.");
         return;
       }
-      const purchase = await response.json().catch(() => ({}));
-      showAiSession(purchase.transid);
       rememberCheckoutPhone(phone);
       if (visits.length) postPrivateEventInterest(phone, visits);
       button.classList.remove("is-working");
@@ -625,71 +623,6 @@ async function runDemoAction(work) {
     buttons.forEach((button) => { button.disabled = false; });
   }
 }
-
-const AI_SESSION_ENDPOINT = "/.netlify/functions/cinemark-agent-session";
-const TRANSID_PATTERN = /^[A-Za-z0-9_-]{8,80}$/;
-
-function showAiSession(transid) {
-  const box = document.querySelector("#ai-session");
-  const button = document.querySelector("#ai-session-btn");
-  const id = document.querySelector("#ai-session-id");
-  const list = document.querySelector("#ai-session-list");
-  const note = document.querySelector("#ai-session-note");
-  const value = String(transid || "").trim();
-  if (!box || !button || !id || !TRANSID_PATTERN.test(value)) return;
-  id.textContent = value;
-  button.dataset.transid = value;
-  if (list) list.replaceChildren();
-  if (note) {
-    note.hidden = true;
-    note.textContent = "";
-  }
-  box.hidden = false;
-}
-
-function renderAiSessions(sessions) {
-  const list = document.querySelector("#ai-session-list");
-  const note = document.querySelector("#ai-session-note");
-  if (!list || !note) return;
-  list.replaceChildren();
-  if (!sessions.length) {
-    note.hidden = false;
-    note.textContent = "No session yet.";
-    return;
-  }
-  note.hidden = true;
-  note.textContent = "";
-  sessions.forEach((session) => {
-    const item = document.createElement("li");
-    const type = session.agentType ? ` ${session.agentType}` : "";
-    item.textContent = `${session.sessionId}${type}`;
-    list.appendChild(item);
-  });
-}
-
-document.querySelector("#ai-session-btn")?.addEventListener("click", async () => {
-  const button = document.querySelector("#ai-session-btn");
-  const transid = button?.dataset.transid || "";
-  if (!button || !TRANSID_PATTERN.test(transid) || button.disabled) return;
-  button.disabled = true;
-  try {
-    const response = await fetch(AI_SESSION_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ transid })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const message = typeof data.error === "string" ? data.error.trim() : "";
-      throw new Error(message || `Request failed (${response.status}).`);
-    }
-    renderAiSessions(Array.isArray(data.sessions) ? data.sessions : []);
-  } catch (error) {
-    showToast(error && error.message ? error.message : "Request failed.", true);
-  } finally {
-    button.disabled = false;
-  }
-});
 
 function bindDemoButton(id, work) {
   const button = document.querySelector(id);
