@@ -53,7 +53,14 @@ function publicError(message) {
     .slice(0, 240);
 }
 
-function searchQuery(transid, from, to) {
+const FIELD_NAME = /^[A-Za-z][A-Za-z0-9]{0,40}$/;
+const LIST_FIELDS = ["sessions", "aiAgentSessions", "contactSessions", "items", "records", "data"];
+
+function fieldName(value) {
+  return FIELD_NAME.test(value) ? value : "";
+}
+
+function searchQuery(transid, from, to, listField) {
   return `{
     contactAIAgentSession(
       from: ${from}
@@ -61,7 +68,7 @@ function searchQuery(transid, from, to) {
       filter: { interactionId: { equals: "${transid}" } }
       pagination: { cursor: "0" }
     ) {
-      contactAIAgentSessions {
+      ${listField} {
         sessionId
         agentType
       }
@@ -69,10 +76,39 @@ function searchQuery(transid, from, to) {
   }`;
 }
 
+function typeKinds(type) {
+  const kinds = [];
+  let current = type;
+  while (current && current.kind && kinds.length < 6) {
+    kinds.push(current.kind);
+    current = current.ofType;
+  }
+  return kinds;
+}
+
+function listFieldFromType(payload) {
+  const fields = payload && payload.data && payload.data.__type && payload.data.__type.fields;
+  if (!Array.isArray(fields)) return "";
+  const lists = fields.filter((field) => typeKinds(field && field.type).includes("LIST"));
+  const named = lists.find((field) => /session/i.test(field.name)) || lists[0];
+  return fieldName(named && named.name);
+}
+
 function sessionRows(payload) {
   const block = payload && payload.data && payload.data.contactAIAgentSession;
-  const rows = block && Array.isArray(block.contactAIAgentSessions) ? block.contactAIAgentSessions : null;
-  return rows;
+  if (!block || typeof block !== "object") return null;
+  const rows = Object.values(block).find((value) => Array.isArray(value));
+  return rows || null;
+}
+
+function failureMessage(payload) {
+  return publicError(payload && payload.error)
+    || publicError(payload && payload.message)
+    || publicError(payload && payload.errors);
+}
+
+function undefinedField(message) {
+  return /FieldUndefined|is undefined|Cannot query field/i.test(message);
 }
 
 function cleanSession(row) {
@@ -95,30 +131,49 @@ exports.handler = async (event) => {
 
     const to = Date.now();
     const from = to - DAY_MS;
-    const response = await fetch(SEARCH, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ query: searchQuery(transid, from, to) })
-    });
-    const text = await response.text();
-    let payload = {};
-    try { payload = JSON.parse(text || "{}"); } catch { payload = {}; }
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "Content-Type": "application/json"
+    };
+    const postQuery = async (query) => {
+      const response = await fetch(SEARCH, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ query })
+      });
+      const text = await response.text();
+      let payload = {};
+      try { payload = JSON.parse(text || "{}"); } catch { payload = {}; }
+      return { response, payload };
+    };
 
-    if (!response.ok) {
-      const message = publicError(payload.error) || publicError(payload.message) || publicError(payload.errors);
-      return json(response.status, { error: message || `Search failed (${response.status}).` });
+    const schema = await postQuery(`{
+      __type(name: "ContactAIAgentSessionList") {
+        fields { name type { kind ofType { kind ofType { kind name } } } }
+      }
+    }`);
+    const discovered = schema.response.ok ? listFieldFromType(schema.payload) : "";
+    const candidates = [...new Set([discovered, ...LIST_FIELDS].filter(Boolean))];
+    let lastError = "";
+    let lastStatus = 502;
+
+    for (const listField of candidates) {
+      const { response, payload } = await postQuery(searchQuery(transid, from, to, listField));
+      const message = failureMessage(payload);
+      const failed = !response.ok || (Array.isArray(payload.errors) && payload.errors.length);
+      if (failed) {
+        lastError = message || `Search failed (${response.status}).`;
+        lastStatus = response.ok ? 502 : response.status;
+        if (undefinedField(lastError)) continue;
+        return json(lastStatus, { error: lastError });
+      }
+      const rows = sessionRows(payload);
+      if (!rows) return json(502, { error: "Search did not return an AI agent session." });
+      const sessions = rows.map(cleanSession).filter(Boolean).slice(0, 10);
+      return json(200, { sessions });
     }
-    if (Array.isArray(payload.errors) && payload.errors.length) {
-      return json(502, { error: publicError(payload.errors) || "Search failed." });
-    }
-    const rows = sessionRows(payload);
-    if (!rows) return json(502, { error: "Search did not return an AI agent session." });
-    const sessions = rows.map(cleanSession).filter(Boolean).slice(0, 10);
-    return json(200, { sessions });
+    return json(lastStatus, { error: lastError || "Search failed." });
   } catch {
     return json(500, { error: "AI session search failed." });
   }
