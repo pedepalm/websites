@@ -733,6 +733,30 @@ body:has(.prepay) { min-height: auto; }
   align-items: stretch;
   width: max-content;
   border-radius: 16px;
+  font-size: 13px;
+  padding: 6px 8px;
+  gap: 7px;
+}
+.wxcc-dock:has(.wxcc-tools) .wxcc-link {
+  padding: 5px 12px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.wxcc-dock:has(.wxcc-tools) .wxcc-link:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.wxcc-dock:has(.wxcc-tools) #wxcc-auth-needed:hover,
+.wxcc-dock:has(.wxcc-tools) .wxcc-link.wxcc-off:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+.wxcc-dock:has(.wxcc-tools) .wxcc-link:disabled:hover {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.wxcc-dock:has(.wxcc-tools) .wxcc-link.wxcc-off:disabled:hover {
+  background: #d00;
+  border-color: #d00;
 }
 .wxcc-tools {
   display: flex;
