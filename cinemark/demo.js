@@ -632,11 +632,12 @@ const TRANSID_PATTERN = /^[A-Za-z0-9_-]{8,80}$/;
 function showAiSession(transid) {
   const box = document.querySelector("#ai-session");
   const button = document.querySelector("#ai-session-btn");
+  const id = document.querySelector("#ai-session-id");
   const list = document.querySelector("#ai-session-list");
   const note = document.querySelector("#ai-session-note");
   const value = String(transid || "").trim();
-  if (!box || !button || !TRANSID_PATTERN.test(value)) return;
-  button.textContent = value;
+  if (!box || !button || !id || !TRANSID_PATTERN.test(value)) return;
+  id.textContent = value;
   button.dataset.transid = value;
   if (list) list.replaceChildren();
   if (note) {
@@ -678,7 +679,10 @@ document.querySelector("#ai-session-btn")?.addEventListener("click", async () =>
       body: JSON.stringify({ transid })
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    if (!response.ok) {
+      const message = typeof data.error === "string" ? data.error.trim() : "";
+      throw new Error(message || `Request failed (${response.status}).`);
+    }
     renderAiSessions(Array.isArray(data.sessions) ? data.sessions : []);
   } catch (error) {
     showToast(error && error.message ? error.message : "Request failed.", true);

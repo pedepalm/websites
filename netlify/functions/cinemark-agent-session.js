@@ -3,7 +3,8 @@
 
 const { resolveAccessToken } = require("../lib/wxcc-session");
 
-const SEARCH = "https://api.wxcc-us1.cisco.com/search";
+const ORG_ID = "d06af121-6f1c-4724-822e-f602a2748cb9";
+const SEARCH = `https://api.wxcc-us1.cisco.com/search?orgId=${ORG_ID}`;
 const TRANSID = /^[A-Za-z0-9_-]{8,80}$/;
 const SESSION_ID = /^[A-Za-z0-9_.:-]{8,200}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,8 +30,23 @@ function requestBody(event) {
   }
 }
 
+function errorText(value, depth) {
+  if (value == null || depth > 5) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) {
+    return value.map((item) => errorText(item, depth + 1)).filter(Boolean).join("; ");
+  }
+  if (typeof value === "object") {
+    return errorText(value.description, depth + 1)
+      || errorText(value.message, depth + 1)
+      || errorText(value.error, depth + 1);
+  }
+  return "";
+}
+
 function publicError(message) {
-  return String(message || "")
+  return errorText(message, 0)
     .replace(/bearer\s+\S+/ig, "[redacted]")
     .replace(/[\u0000-\u001F]/g, " ")
     .trim()
@@ -43,6 +59,7 @@ function searchQuery(transid, from, to) {
       from: ${from}
       to: ${to}
       filter: { interactionId: { equals: "${transid}" } }
+      pagination: { cursor: "0" }
     ) {
       contactAIAgentSessions {
         sessionId
@@ -92,11 +109,11 @@ exports.handler = async (event) => {
     try { payload = JSON.parse(text || "{}"); } catch { payload = {}; }
 
     if (!response.ok) {
-      const message = payload.error || payload.message || (payload.errors && payload.errors[0] && payload.errors[0].message);
-      return json(response.status, { error: publicError(message) || `Search failed (${response.status}).` });
+      const message = publicError(payload.error) || publicError(payload.message) || publicError(payload.errors);
+      return json(response.status, { error: message || `Search failed (${response.status}).` });
     }
     if (Array.isArray(payload.errors) && payload.errors.length) {
-      return json(502, { error: publicError(payload.errors[0].message) || "Search failed." });
+      return json(502, { error: publicError(payload.errors) || "Search failed." });
     }
     const rows = sessionRows(payload);
     if (!rows) return json(502, { error: "Search did not return an AI agent session." });
