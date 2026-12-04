@@ -28,6 +28,16 @@ function query(event, name) {
   return (event.queryStringParameters || {})[name] || "";
 }
 
+function returnPath(next) {
+  const path = String(next || "").trim();
+  if (!path || path.length > 200) return HOME;
+  if (!path.startsWith("/") || path.startsWith("//")) return HOME;
+  if (path.includes("\\") || path.includes("://") || path.includes("..")) return HOME;
+  if (/[\s?#\u0000]/.test(path)) return HOME;
+  if (!/^\/(?:cinemark|svcdesk)(?:\/[A-Za-z0-9._~/-]*)?$/.test(path)) return HOME;
+  return path;
+}
+
 function cleanSecret(value) {
   let text = String(value || "").replace(/^\uFEFF/, "").trim();
   if (
@@ -192,7 +202,7 @@ async function handle(event) {
 
   if (query(event, "logout") === "1") {
     await deleteAccessToken(event, cookieValue(event, COOKIE_TOKEN));
-    return redirect(`${HOME}?wxcc=disconnected`, [
+    return redirect(`${returnPath(query(event, "next"))}?wxcc=disconnected`, [
       clearCookie(COOKIE_TOKEN),
       clearCookie(COOKIE_POPUP)
     ]);

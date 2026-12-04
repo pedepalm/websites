@@ -423,6 +423,13 @@ document.addEventListener("click", (event) => {
 });
 
 const OAUTH_ENDPOINT = "/.netlify/functions/wxcc-oauth";
+const DEMO_ENDPOINT = "/.netlify/functions/cinemark-demo";
+const TASKS_ENDPOINT = "/.netlify/functions/tasks";
+const CALLBACK_LOGIN_ERROR = "Turn Webex on and log in to clear callbacks";
+const wxccReadyLink = document.querySelector("#wxcc-auth-ready");
+if (wxccReadyLink) {
+  wxccReadyLink.href = `${OAUTH_ENDPOINT}?logout=1&next=${encodeURIComponent(window.location.pathname)}`;
+}
 const WXCC_OAUTH_TOASTS = {
   connected: "Webex Contact Center connected.",
   disconnected: "Webex Contact Center disconnected.",
@@ -433,6 +440,8 @@ let wxccOauthPopup = null;
 let wxccOauthPoll = null;
 let wxccOauthPending = false;
 let wxccConnected = false;
+let toastTimer = null;
+let demoBusy = false;
 const CHECKOUT_PHONE_KEY = "cinemarkCheckoutPhone";
 const PRIVATE_EVENT_KEY = "cinemarkPrivateEvent";
 const EVENT_VISITS_KEY = "cinemarkEventVisits";
@@ -508,11 +517,16 @@ function postPrivateEventInterest(phone, visits) {
   }).catch(() => {});
 }
 
-function showToast(message) {
+function showToast(message, isError) {
   const toast = document.querySelector("#toast");
   toast.hidden = false;
   toast.textContent = message;
-  window.setTimeout(() => { toast.hidden = true; }, 4200);
+  toast.classList.toggle("toast-error", Boolean(isError));
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast.hidden = true;
+    toast.classList.remove("toast-error");
+  }, 4200);
 }
 
 function setWxccAuthState(connected) {
@@ -520,11 +534,129 @@ function setWxccAuthState(connected) {
   const needed = document.querySelector("#wxcc-auth-needed");
   const ready = document.querySelector("#wxcc-auth-ready");
   const label = document.querySelector("#wxcc-status-label");
+  const clearCb = document.querySelector("#demo-clear-cb");
   needed.hidden = Boolean(connected);
   ready.hidden = !connected;
   label.textContent = connected ? "Webex on" : "Webex off";
   label.classList.toggle("on", Boolean(connected));
+  if (clearCb) {
+    clearCb.textContent = connected ? "Clear CB" : "Clear CB (webex off)";
+    clearCb.classList.toggle("wxcc-off", !connected);
+  }
 }
+
+function selectedPhone() {
+  const field = document.querySelector("#phone");
+  return field ? field.value.trim() : "";
+}
+
+async function responseError(response) {
+  const text = await response.text();
+  let message = "";
+  try {
+    const data = JSON.parse(text);
+    message = data && data.error ? String(data.error) : "";
+  } catch { /* not JSON */ }
+  message = message
+    .replace(/bearer\s+\S+/ig, "[redacted]")
+    .replace(/[\u0000-\u001F]/g, " ")
+    .trim()
+    .slice(0, 240);
+  return message || `Request failed (${response.status}).`;
+}
+
+async function postDemoAction(action) {
+  const phone = selectedPhone();
+  if (!PHONE_PATTERN.test(phone)) throw new Error("Select a phone number.");
+  const response = await fetch(DEMO_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ action, phone })
+  });
+  if (!response.ok) throw new Error(await responseError(response));
+}
+
+function callbackItems(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.data?.items)) return payload.data.items;
+  if (payload?.id) return [payload];
+  return [];
+}
+
+async function clearScheduledCallbacks() {
+  if (!wxccConnected) throw new Error(CALLBACK_LOGIN_ERROR);
+  const phone = selectedPhone();
+  if (!PHONE_PATTERN.test(phone)) throw new Error("Select a phone number.");
+  const headers = { Accept: "application/json", "X-Callback-Type": "scheduled" };
+  const lookup = await fetch(`${TASKS_ENDPOINT}?callbackNumber=${encodeURIComponent(phone)}`, {
+    method: "GET",
+    headers
+  });
+  if (!lookup.ok) throw new Error(await responseError(lookup));
+  const items = callbackItems(await lookup.json());
+  const ids = items
+    .map((item) => String(item && item.id || "").trim())
+    .filter((id) => /^[A-Za-z0-9-]{8,80}$/.test(id));
+  if (!ids.length) return false;
+  for (const id of ids) {
+    const deleted = await fetch(`${TASKS_ENDPOINT}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers
+    });
+    if (!deleted.ok && deleted.status !== 204) throw new Error(await responseError(deleted));
+  }
+  return true;
+}
+
+async function runDemoAction(work) {
+  if (demoBusy) return;
+  demoBusy = true;
+  const buttons = document.querySelectorAll(".wxcc-tools .wxcc-link");
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    await work();
+  } catch (error) {
+    showToast(error && error.message ? error.message : "Request failed.", true);
+  } finally {
+    demoBusy = false;
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+function bindDemoButton(id, work) {
+  const button = document.querySelector(id);
+  if (!button) return;
+  button.addEventListener("click", () => runDemoAction(work));
+}
+
+bindDemoButton("#demo-order-cleanup", async () => {
+  await postDemoAction("order-cleanup");
+  showToast("Orders cleared.");
+});
+
+bindDemoButton("#demo-clear-apple", async () => {
+  await postDemoAction("clear-apple-id");
+  showToast("Apple ID cleared.");
+});
+
+bindDemoButton("#demo-force-rcs", async () => {
+  await postDemoAction("force-rcs");
+  showToast("RCS forced.");
+});
+
+bindDemoButton("#demo-clear-cb", async () => {
+  const cleared = await clearScheduledCallbacks();
+  showToast(cleared ? "Callbacks cleared." : "No scheduled callback for this number.");
+});
+
+bindDemoButton("#demo-total-cleanup", async () => {
+  await postDemoAction("order-cleanup");
+  await postDemoAction("clear-apple-id");
+  if (!wxccConnected) throw new Error(CALLBACK_LOGIN_ERROR);
+  await clearScheduledCallbacks();
+  showToast("Total demo cleanup finished.");
+});
 
 async function refreshWxccAuthState() {
   try {

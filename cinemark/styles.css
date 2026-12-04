@@ -728,6 +728,23 @@ body:has(.prepay) { min-height: auto; }
   border-radius: 999px;
   font-size: 11px;
 }
+.wxcc-dock:has(.wxcc-tools) {
+  flex-direction: column;
+  align-items: stretch;
+  width: max-content;
+  border-radius: 16px;
+}
+.wxcc-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wxcc-auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .wxcc-status { color: #ff8d8d; font-weight: 600; }
 .wxcc-status.on { color: #9be7c4; font-weight: 500; }
 .wxcc-link {
@@ -741,7 +758,10 @@ body:has(.prepay) { min-height: auto; }
   padding: 2px 7px;
   cursor: pointer;
 }
-#wxcc-auth-needed { background: #d00; border-color: #d00; }
+#wxcc-auth-needed,
+.wxcc-link.wxcc-off { background: #d00; border-color: #d00; }
+.wxcc-tools .wxcc-link { white-space: nowrap; text-align: center; }
+.wxcc-tools .wxcc-link:disabled { opacity: 0.6; cursor: default; }
 .wxcc-dock [hidden] { display: none !important; }
 
 .toast {
@@ -756,6 +776,7 @@ body:has(.prepay) { min-height: auto; }
   font-size: 14px;
   z-index: 40;
 }
+.toast.toast-error { background: #d00; }
 
 .events {
   max-width: 1170px;

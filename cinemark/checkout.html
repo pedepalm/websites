@@ -144,9 +144,18 @@
   </main>
 
   <div class="wxcc-dock" id="wxcc-auth-bar">
-    <span class="wxcc-status" id="wxcc-status-label">Webex off</span>
-    <button class="wxcc-link" type="button" id="wxcc-auth-needed">Connect</button>
-    <a class="wxcc-link" id="wxcc-auth-ready" href="/.netlify/functions/wxcc-oauth?logout=1" hidden>Disconnect</a>
+    <div class="wxcc-tools">
+      <button class="wxcc-link" type="button" id="demo-total-cleanup">Total Demo Cleanup</button>
+      <button class="wxcc-link wxcc-off" type="button" id="demo-clear-cb">Clear CB (webex off)</button>
+      <button class="wxcc-link" type="button" id="demo-force-rcs">Force RCS</button>
+      <button class="wxcc-link" type="button" id="demo-clear-apple">Clear Apple ID</button>
+      <button class="wxcc-link" type="button" id="demo-order-cleanup">Order Cleanup</button>
+    </div>
+    <div class="wxcc-auth-row">
+      <span class="wxcc-status" id="wxcc-status-label">Webex off</span>
+      <button class="wxcc-link" type="button" id="wxcc-auth-needed">Connect</button>
+      <a class="wxcc-link" id="wxcc-auth-ready" href="/.netlify/functions/wxcc-oauth?logout=1" hidden>Disconnect</a>
+    </div>
   </div>
   <div class="toast" id="toast" hidden role="status"></div>
 
