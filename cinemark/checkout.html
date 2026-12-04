@@ -143,6 +143,12 @@
     </div>
   </main>
 
+  <div class="checkout-corner">
+  <div class="ai-session" id="ai-session" hidden>
+    <button class="wxcc-link ai-session-btn" type="button" id="ai-session-btn"></button>
+    <p class="ai-session-note" id="ai-session-note" hidden></p>
+    <ul class="ai-session-list" id="ai-session-list"></ul>
+  </div>
   <div class="wxcc-dock" id="wxcc-auth-bar">
     <div class="wxcc-tools">
       <button class="wxcc-link" type="button" id="demo-total-cleanup">Total Demo Cleanup</button>
@@ -156,6 +162,7 @@
       <button class="wxcc-link" type="button" id="wxcc-auth-needed">Connect</button>
       <a class="wxcc-link" id="wxcc-auth-ready" href="/.netlify/functions/wxcc-oauth?logout=1" hidden>Disconnect</a>
     </div>
+  </div>
   </div>
   <div class="toast" id="toast" hidden role="status"></div>
 

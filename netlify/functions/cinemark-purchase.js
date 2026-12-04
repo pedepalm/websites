@@ -96,6 +96,13 @@ async function saveOrderId(phone, orderid) {
   return { ok: true };
 }
 
+const TRANSID = /^[A-Za-z0-9-]{8,80}$/;
+
+function webhookTransid(payload) {
+  const value = payload && payload.transid != null ? String(payload.transid).trim() : "";
+  return TRANSID.test(value) ? value : "";
+}
+
 function requestBody(event) {
   if (event.body == null) return {};
   const text = event.isBase64Encoded
@@ -144,7 +151,9 @@ exports.handler = async (event) => {
       body: JSON.stringify({ phone, movieName, privEventInterest, orderid, abcuserid, seatDiscount, comboDiscount, discount, ...PURCHASE_DETAILS }).replace(/:(17\.5|25\.5)([,}])/g, (_, amount, end) => `:${amount}0${end}`)
     });
     if (!response.ok) return json(502, { error: "Could not send the purchase." });
-    return json(200, { ok: true });
+    const webhook = await response.json().catch(() => ({}));
+    const transid = webhookTransid(webhook);
+    return json(200, transid ? { ok: true, transid } : { ok: true });
   } catch {
     return json(502, { error: "Could not send the purchase." });
   }
