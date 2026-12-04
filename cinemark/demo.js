@@ -627,7 +627,7 @@ async function runDemoAction(work) {
 }
 
 const AI_SESSION_ENDPOINT = "/.netlify/functions/cinemark-agent-session";
-const TRANSID_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
+const TRANSID_PATTERN = /^[A-Za-z0-9_-]{8,80}$/;
 
 function showAiSession(transid) {
   const box = document.querySelector("#ai-session");

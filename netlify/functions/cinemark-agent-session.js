@@ -4,7 +4,7 @@
 const { resolveAccessToken } = require("../lib/wxcc-session");
 
 const SEARCH = "https://api.wxcc-us1.cisco.com/search";
-const TRANSID = /^[A-Za-z0-9-]{8,80}$/;
+const TRANSID = /^[A-Za-z0-9_-]{8,80}$/;
 const SESSION_ID = /^[A-Za-z0-9_.:-]{8,200}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

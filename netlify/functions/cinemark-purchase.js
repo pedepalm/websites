@@ -96,11 +96,25 @@ async function saveOrderId(phone, orderid) {
   return { ok: true };
 }
 
-const TRANSID = /^[A-Za-z0-9-]{8,80}$/;
+const TRANSID = /^[A-Za-z0-9_-]{8,80}$/;
 
-function webhookTransid(payload) {
-  const value = payload && payload.transid != null ? String(payload.transid).trim() : "";
-  return TRANSID.test(value) ? value : "";
+function firstTransid(payload) {
+  const found = [];
+  const collect = (item) => {
+    if (!item || typeof item !== "object") return;
+    if (item.transid != null) found.push(item.transid);
+    if (item.transId != null) found.push(item.transId);
+  };
+  collect(payload);
+  const wrapped = payload && payload.response;
+  if (Array.isArray(wrapped)) wrapped.forEach(collect);
+  else collect(wrapped);
+  if (Array.isArray(payload)) payload.forEach(collect);
+  for (const value of found) {
+    const text = String(value).trim();
+    if (TRANSID.test(text)) return text;
+  }
+  return "";
 }
 
 function requestBody(event) {
@@ -151,8 +165,10 @@ exports.handler = async (event) => {
       body: JSON.stringify({ phone, movieName, privEventInterest, orderid, abcuserid, seatDiscount, comboDiscount, discount, ...PURCHASE_DETAILS }).replace(/:(17\.5|25\.5)([,}])/g, (_, amount, end) => `:${amount}0${end}`)
     });
     if (!response.ok) return json(502, { error: "Could not send the purchase." });
-    const webhook = await response.json().catch(() => ({}));
-    const transid = webhookTransid(webhook);
+    const webhookText = await response.text();
+    let webhook = {};
+    try { webhook = JSON.parse(webhookText || "{}"); } catch { webhook = {}; }
+    const transid = firstTransid(webhook);
     return json(200, transid ? { ok: true, transid } : { ok: true });
   } catch {
     return json(502, { error: "Could not send the purchase." });
