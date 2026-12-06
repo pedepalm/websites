@@ -20,6 +20,37 @@
       size="standard"
       border_radius="5px">
   </div>
-  <script src="https://apptray-uk.imiconnect.io/WhatsApp/WhatsAppPlugin.js"></script>
+  <script>
+    document.querySelectorAll(".wa-message-us").forEach(function (el) {
+      var number = el.getAttribute("number");
+      var label = el.getAttribute("label") || "Message Us";
+      var text = el.getAttribute("pre_filled_message") || "";
+      var color = (el.getAttribute("color") || "green").toLowerCase();
+      var compact = (el.getAttribute("size") || "standard").toLowerCase() === "compact";
+      var radius = el.getAttribute("border_radius") || "5px";
+      var colors = {
+        green: ["#25D366", "#fff"],
+        teal: ["#128C7E", "#fff"],
+        white: ["#fff", "#128C7E"]
+      };
+      var pair = colors[color] || colors.green;
+      var link = document.createElement("a");
+      link.href = "https://wa.me/" + number + "?text=" + encodeURIComponent(text);
+      link.textContent = label;
+      link.style.cssText = [
+        "display:inline-flex",
+        "align-items:center",
+        "gap:8px",
+        "background:" + pair[0],
+        "color:" + pair[1],
+        "border:1px solid #128C7E",
+        "border-radius:" + radius,
+        "padding:" + (compact ? "6px 10px" : "10px 16px"),
+        "font:600 " + (compact ? "14px" : "16px") + " Segoe UI, sans-serif",
+        "text-decoration:none"
+      ].join(";");
+      el.replaceWith(link);
+    });
+  </script>
 </body>
 </html>
