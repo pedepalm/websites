@@ -762,10 +762,10 @@ function mountDemoLogin() {
   }
   const row = document.createElement("div");
   row.className = "demo-login-row";
-  row.innerHTML = '<button class="wxcc-link" type="button" id="demo-login-toggle" disabled>Login on</button><button class="wxcc-link" type="button" id="demo-login-open" hidden>Demo Login</button>';
+  row.innerHTML = '<label class="demo-login-switch"><span>Login Required</span><input type="checkbox" id="demo-login-toggle" role="switch" checked disabled><span class="demo-login-track" aria-hidden="true"><span class="demo-login-knob"></span></span></label><button class="wxcc-link" type="button" id="demo-login-open" hidden>Demo Login</button>';
   authRow.before(row);
-  row.querySelector("#demo-login-toggle").addEventListener("click", () => {
-    setDemoLoginRequired(!demoLoginRequired);
+  row.querySelector("#demo-login-toggle").addEventListener("change", (event) => {
+    setDemoLoginRequired(event.currentTarget.checked);
   });
   row.querySelector("#demo-login-open").addEventListener("click", openDemoLogin);
 }
@@ -776,9 +776,8 @@ function applyDemoLogin(status) {
   const open = document.querySelector("#demo-login-open");
   if (!toggle || !open) return;
   const signedIn = Boolean(status.loggedIn);
+  toggle.checked = demoLoginRequired;
   toggle.disabled = !signedIn;
-  toggle.textContent = demoLoginRequired ? "Login on" : "Login off";
-  toggle.setAttribute("aria-pressed", demoLoginRequired ? "true" : "false");
   open.hidden = signedIn || demoLoginRequired;
 }
 
@@ -807,6 +806,7 @@ async function setDemoLoginRequired(required) {
     applyDemoLogin({ loggedIn: true, required: Boolean(status.required) });
   } catch (error) {
     showToast(error && error.message ? error.message : "Could not change demo login.", true);
+    toggle.checked = demoLoginRequired;
     toggle.disabled = false;
   }
 }

@@ -795,12 +795,60 @@ body:has(.prepay) { min-height: auto; }
 }
 .demo-login-row {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
-.demo-login-row .wxcc-link:disabled {
+.demo-login-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.demo-login-switch:has(input:disabled) {
   opacity: 0.6;
   cursor: default;
+}
+.demo-login-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.demo-login-track {
+  display: block;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  padding: 3px;
+  box-sizing: border-box;
+  background: #5c5c5c;
+  border-radius: 999px;
+}
+.demo-login-knob {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transform: translateX(0);
+  transition: transform 160ms ease;
+}
+.demo-login-switch input:checked + .demo-login-track { background: #d00; }
+.demo-login-switch input:checked + .demo-login-track .demo-login-knob { transform: translateX(18px); }
+.demo-login-switch input:focus-visible + .demo-login-track {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-login-knob { transition: none; }
 }
 .demo-login-modal {
   position: fixed;
