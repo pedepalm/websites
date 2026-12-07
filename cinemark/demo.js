@@ -535,6 +535,7 @@ function setWxccAuthState(connected) {
   const ready = document.querySelector("#wxcc-auth-ready");
   const label = document.querySelector("#wxcc-status-label");
   const clearCb = document.querySelector("#demo-clear-cb");
+  const jdsBlanks = document.querySelector("#demo-jds-blanks");
   needed.hidden = Boolean(connected);
   ready.hidden = !connected;
   label.textContent = connected ? "Webex on" : "Webex off";
@@ -542,6 +543,10 @@ function setWxccAuthState(connected) {
   if (clearCb) {
     clearCb.textContent = connected ? "Clear CB" : "Clear CB (webex off)";
     clearCb.classList.toggle("wxcc-off", !connected);
+  }
+  if (jdsBlanks) {
+    jdsBlanks.textContent = connected ? "JDS Blanks" : "JDS Blanks (webex off)";
+    jdsBlanks.classList.toggle("wxcc-off", !connected);
   }
 }
 
@@ -650,6 +655,19 @@ bindDemoButton("#demo-clear-cb", async () => {
   showToast(cleared ? "Callbacks cleared." : "No scheduled callback for this number.");
 });
 
+bindDemoButton("#demo-jds-blanks", async () => {
+  if (!wxccConnected) throw new Error("Turn Webex on and log in to insert JDS blanks");
+  const phone = selectedPhone();
+  if (!PHONE_PATTERN.test(phone)) throw new Error("Select a phone number.");
+  const response = await fetch("/.netlify/functions/journey", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ action: "cinemark-jds-blanks", phone })
+  });
+  if (!response.ok) throw new Error(await responseError(response));
+  showToast("5 JDS blanks sent.");
+});
+
 bindDemoButton("#demo-total-cleanup", async () => {
   await postDemoAction("order-cleanup");
   await postDemoAction("clear-apple-id");
@@ -729,5 +747,103 @@ if (wxccStatus && WXCC_OAUTH_TOASTS[wxccStatus]) {
 if (isPageRefresh()) clearDemoStorage();
 startEventVisitTimer();
 
+const DEMO_LOGIN_ENDPOINT = "/cinemark/demo-login";
+let demoLoginRequired = true;
+
+function mountDemoLogin() {
+  const dock = document.querySelector("#wxcc-auth-bar");
+  if (!dock || dock.querySelector(".demo-login-row")) return;
+  let authRow = dock.querySelector(".wxcc-auth-row");
+  if (!authRow) {
+    authRow = document.createElement("div");
+    authRow.className = "wxcc-auth-row";
+    while (dock.firstChild) authRow.appendChild(dock.firstChild);
+    dock.appendChild(authRow);
+  }
+  const row = document.createElement("div");
+  row.className = "demo-login-row";
+  row.innerHTML = '<button class="wxcc-link" type="button" id="demo-login-toggle" disabled>Login on</button><button class="wxcc-link" type="button" id="demo-login-open" hidden>Demo Login</button>';
+  authRow.before(row);
+  row.querySelector("#demo-login-toggle").addEventListener("click", () => {
+    setDemoLoginRequired(!demoLoginRequired);
+  });
+  row.querySelector("#demo-login-open").addEventListener("click", openDemoLogin);
+}
+
+function applyDemoLogin(status) {
+  demoLoginRequired = Boolean(status.required);
+  const toggle = document.querySelector("#demo-login-toggle");
+  const open = document.querySelector("#demo-login-open");
+  if (!toggle || !open) return;
+  const signedIn = Boolean(status.loggedIn);
+  toggle.disabled = !signedIn;
+  toggle.textContent = demoLoginRequired ? "Login on" : "Login off";
+  toggle.setAttribute("aria-pressed", demoLoginRequired ? "true" : "false");
+  open.hidden = signedIn || demoLoginRequired;
+}
+
+async function refreshDemoLogin() {
+  try {
+    const response = await fetch(DEMO_LOGIN_ENDPOINT, { headers: { Accept: "application/json" } });
+    const status = await response.json();
+    applyDemoLogin(status);
+  } catch {
+    applyDemoLogin({ loggedIn: false, required: true });
+  }
+}
+
+async function setDemoLoginRequired(required) {
+  const toggle = document.querySelector("#demo-login-toggle");
+  if (!toggle || toggle.disabled) return;
+  toggle.disabled = true;
+  try {
+    const response = await fetch(DEMO_LOGIN_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ required })
+    });
+    const status = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(status.error || "Could not change demo login.");
+    applyDemoLogin({ loggedIn: true, required: Boolean(status.required) });
+  } catch (error) {
+    showToast(error && error.message ? error.message : "Could not change demo login.", true);
+    toggle.disabled = false;
+  }
+}
+
+function openDemoLogin() {
+  if (document.querySelector(".demo-login-modal")) return;
+  const modal = document.createElement("div");
+  modal.className = "demo-login-modal";
+  modal.innerHTML = '<form class="demo-login-card"><h2>Demo Login</h2><label>Username <input name="username" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><div class="demo-login-actions"><button type="submit">Log in</button><button class="demo-login-cancel" type="button">Cancel</button></div><p role="alert"></p></form>';
+  document.body.appendChild(modal);
+  const form = modal.querySelector("form");
+  modal.querySelector(".demo-login-cancel").addEventListener("click", () => modal.remove());
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const error = form.querySelector("p");
+    error.textContent = "";
+    const response = await fetch(DEMO_LOGIN_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        username: form.username.value,
+        password: form.password.value
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      error.textContent = data.error || "Incorrect username or password.";
+      return;
+    }
+    window.location.reload();
+  });
+}
+
+mountDemoLogin();
+refreshDemoLogin();
 refreshWxccAuthState();
-window.addEventListener("pageshow", refreshWxccAuthState);
+window.addEventListener("pageshow", () => {
+  refreshDemoLogin();
+  refreshWxccAuthState();
+});

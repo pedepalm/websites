@@ -787,6 +787,64 @@ body:has(.prepay) { min-height: auto; }
 .wxcc-tools .wxcc-link { white-space: nowrap; text-align: center; }
 .wxcc-tools .wxcc-link:disabled { opacity: 0.6; cursor: default; }
 .wxcc-dock [hidden] { display: none !important; }
+.wxcc-dock:has(.demo-login-row):not(:has(.wxcc-tools)) {
+  flex-direction: column;
+  align-items: flex-end;
+  border-radius: 16px;
+  padding: 6px 8px;
+}
+.demo-login-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.demo-login-row .wxcc-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.demo-login-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.demo-login-card {
+  width: min(360px, calc(100% - 32px));
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+.demo-login-card h2 { margin: 0 0 16px; font-size: 22px; }
+.demo-login-card label { display: block; margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.demo-login-card input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+.demo-login-card .demo-login-actions { display: flex; gap: 8px; }
+.demo-login-card button {
+  flex: 1;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-login-card .demo-login-cancel { background: #4d4d4d; }
+.demo-login-card p { min-height: 1.2em; margin: 10px 0 0; color: var(--primary); font-size: 14px; }
 
 .toast {
   position: fixed;

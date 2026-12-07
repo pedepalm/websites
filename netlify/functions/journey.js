@@ -264,6 +264,36 @@ exports.handler = async (event) => {
       fname: String(payload.fname || "").trim(),
       lname: String(payload.lname || "").trim()
     };
+    if (action === "cinemark-jds-blanks") {
+      const phone = cleanText(payload.phone, 20);
+      if (!PHONE.test(phone)) return json(400, { error: "Select a phone number." });
+      for (let sent = 0; sent < 5; sent += 1) {
+        const published = await fetch(JOURNEY_URL, {
+          method: "POST",
+          headers: {
+            Authorization: authorization,
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify({
+            id: newEventId(),
+            specversion: "1.0",
+            type: "Web",
+            source: "blank",
+            identity: phone,
+            identitytype: "phone",
+            datacontenttype: "application/json",
+            data: { uiData: { title: "blank", subTitle: "blank" } }
+          })
+        });
+        if (!published.ok) {
+          await published.text().catch(() => "");
+          return json(502, { error: "Could not publish the journey event." });
+        }
+      }
+      return json(200, { ok: true });
+    }
+
     if (action !== "cinemark-private-events" && !EMPLOYEE_ID.test(user.employeeId)) {
       return json(400, { error: "Missing employee id." });
     }

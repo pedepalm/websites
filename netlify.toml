@@ -1,6 +1,20 @@
 [build]
   functions = "netlify/functions"
 
+[[edge_functions]]
+  function = "cinemark-demo-login"
+  path = "/cinemark"
+
+[[edge_functions]]
+  function = "cinemark-demo-login"
+  path = "/cinemark/*"
+
+[[redirects]]
+  from = "/cinemark/demo-login"
+  to = "/.netlify/functions/demo-login"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/tracking/*"
   to = "/tracking/index.html"
