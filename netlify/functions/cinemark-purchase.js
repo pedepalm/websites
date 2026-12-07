@@ -6,10 +6,10 @@ const PHONE = /^\+[1-9]\d{7,14}$/;
 const ORDER_ID = /^\d{7}$/;
 
 const PURCHASE_DETAILS = {
-  currentSeat1: "E11",
-  currentSeat2: "E12",
-  currentSeat3: "E13",
-  currentSeat4: "E14",
+  currentSeat1: "E12",
+  currentSeat2: "E13",
+  currentSeat3: "E14",
+  currentSeat4: "E15",
   costCurrentSeat1: 17.5,
   costCurrentSeat2: 17.5,
   costCurrentSeat3: 17.5,
