@@ -126,6 +126,22 @@ function qtyText(value) {
   return plainText(value, 12);
 }
 
+function seatParts(value) {
+  const match = /^([A-Za-z]+)\s*(\d+)$/.exec(String(value || "").trim());
+  if (!match) return null;
+  return { letter: match[1].toUpperCase(), number: Number(match[2]) };
+}
+
+function compareSeats(left, right) {
+  const a = seatParts(left);
+  const b = seatParts(right);
+  if (!a && !b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  if (a.letter !== b.letter) return a.letter < b.letter ? -1 : 1;
+  return a.number - b.number;
+}
+
 function displayRow(fields) {
   const kind = groupName(fieldValue(fields, "item"));
   const priceRaw = kind === "seat" && toNumber(fieldValue(fields, "seatcost")) != null
@@ -255,7 +271,12 @@ exports.handler = async (event) => {
         .map((fields, index) => ({ index, row: displayRow(fields) }))
         .sort((left, right) => {
           const rank = GROUP_RANK[left.row.kind] - GROUP_RANK[right.row.kind];
-          return rank || left.index - right.index;
+          if (rank) return rank;
+          if (left.row.kind === "seat" && right.row.kind === "seat") {
+            const seatOrder = compareSeats(left.row.item, right.row.item);
+            if (seatOrder) return seatOrder;
+          }
+          return left.index - right.index;
         })
         .slice(0, 200)
         .map((entry) => entry.row);
