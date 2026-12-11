@@ -8,6 +8,7 @@ function isPage(request, pathname) {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/cinemark/demo-login") return false;
+  if (path === "/cinemark/prefoodpay" || path === "/cinemark/prefoodpay.html") return false;
   if (/\.[a-z0-9]+$/i.test(path) && !path.endsWith(".html")) return false;
   const accept = request.headers.get("accept") || "";
   if (accept && !accept.includes("text/html") && !accept.includes("*/*")) return false;
