@@ -1,0 +1,107 @@
+(function () {
+  var phoneEl = document.getElementById("board-phone");
+  var refreshEl = document.getElementById("board-refresh");
+  var statusEl = document.getElementById("board-status");
+  var ticketPhone = document.getElementById("ticket-phone");
+  var ticketOrder = document.getElementById("ticket-order");
+  var ticketOptin = document.getElementById("ticket-optin");
+  var ticketApple = document.getElementById("ticket-apple");
+  var ticketSeats = document.getElementById("ticket-seats");
+  var stubOrder = document.getElementById("stub-order");
+  var orderRows = document.getElementById("order-rows");
+  var orderTotal = document.getElementById("order-total");
+  var lastBody = "";
+  var timer = 0;
+
+  function text(value) {
+    return String(value == null ? "" : value).replace(/[\u0000-\u001F]/g, "").trim();
+  }
+
+  function dollars(amount) {
+    if (!/^-?\d+\.\d{2}$/.test(amount)) return "";
+    return (amount.charAt(0) === "-" ? "-$" : "$") + amount.replace(/^-/, "");
+  }
+
+  function intervalMs() {
+    var seconds = Number(refreshEl.value);
+    if (seconds < 1 || seconds > 5) seconds = 3;
+    return seconds * 1000;
+  }
+
+  function restart() {
+    window.clearInterval(timer);
+    timer = window.setInterval(load, intervalMs());
+  }
+
+  function cell(row, value, className) {
+    var item = document.createElement("td");
+    if (className) item.className = className;
+    item.textContent = value;
+    row.appendChild(item);
+  }
+
+  function render(data) {
+    var rows = Array.isArray(data.rows) ? data.rows : [];
+    var seats = [];
+    var totalCents = 0;
+    ticketPhone.textContent = text(data.phone);
+    ticketOrder.textContent = text(data.orderid);
+    stubOrder.textContent = text(data.orderid);
+    ticketOptin.textContent = text(data.optin);
+    ticketApple.textContent = text(data.abcuserid);
+    orderRows.replaceChildren();
+    rows.forEach(function (row) {
+      if (!row || typeof row !== "object") return;
+      var line = document.createElement("tr");
+      var discounted = text(row.discounted);
+      cell(line, text(row.quantity));
+      cell(line, text(row.size));
+      cell(line, text(row.item));
+      cell(line, text(row.butter));
+      cell(line, dollars(text(row.price)));
+      cell(line, dollars(text(row.discount)));
+      cell(line, dollars(discounted), "net");
+      orderRows.appendChild(line);
+      if (row.kind === "seat" && text(row.item)) seats.push(text(row.item));
+      if (/^-?\d+\.\d{2}$/.test(discounted)) totalCents += Math.round(Number(discounted) * 100);
+    });
+    ticketSeats.textContent = seats.join("  ");
+    var sign = totalCents < 0 ? "-" : "";
+    var abs = Math.abs(totalCents);
+    orderTotal.textContent = sign + "$" + (abs / 100).toFixed(2);
+  }
+
+  function load() {
+    var phone = phoneEl.value;
+    var url = "/.netlify/functions/airtable-board?board=cinemark&phone=" + encodeURIComponent(phone);
+    fetch(url, { cache: "no-store", headers: { Accept: "application/json" } })
+      .then(function (response) {
+        return response.text().then(function (body) {
+          return { ok: response.ok, body: body };
+        });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          statusEl.textContent = "Could not load the board.";
+          return;
+        }
+        if (result.body === lastBody) return;
+        var data = JSON.parse(result.body);
+        lastBody = result.body;
+        statusEl.textContent = "";
+        render(data);
+      })
+      .catch(function () {
+        statusEl.textContent = "Could not load the board.";
+      });
+  }
+
+  phoneEl.addEventListener("change", function () {
+    lastBody = "";
+    load();
+    restart();
+  });
+  refreshEl.addEventListener("change", restart);
+  load();
+  restart();
+})();

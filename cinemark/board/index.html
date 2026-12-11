@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CINEMARK Point of Sales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="board.css">
+</head>
+<body class="board-page">
+  <header class="board-header">
+    <div class="board-location">Cinemark Allen 16 and XD</div>
+    <div class="board-brand-row">
+      <h1 class="board-brand"><span>CINEMARK</span> Point of Sales</h1>
+    </div>
+  </header>
+  <main class="board-main">
+    <div class="board-controls">
+      <label>Phone number
+        <select id="board-phone" aria-label="Phone number">
+          <option value="+19723428062" selected>+19723428062</option>
+          <option value="+19453334512">+19453334512</option>
+          <option value="+14695695093">+14695695093</option>
+        </select>
+      </label>
+      <label>Refresh
+        <select id="board-refresh" aria-label="Refresh">
+          <option value="1">1 second</option>
+          <option value="2">2 seconds</option>
+          <option value="3" selected>3 seconds</option>
+          <option value="4">4 seconds</option>
+          <option value="5">5 seconds</option>
+        </select>
+      </label>
+    </div>
+    <p class="board-status" id="board-status" role="status"></p>
+    <article class="ticket" aria-label="Movie ticket">
+      <div class="ticket-rail" aria-hidden="true"></div>
+      <div class="ticket-middle">
+        <div class="ticket-stub">
+          <strong>CINEMARK</strong>
+          <span id="stub-order"></span>
+        </div>
+        <div class="ticket-perf" aria-hidden="true"></div>
+        <div class="ticket-face">
+          <div class="ticket-info">
+            <dl>
+              <div><dt id="ticket-phone">+19723428062</dt><dd>(Phone #)</dd></div>
+              <div><dt id="ticket-order"></dt><dd>(Order No.)</dd></div>
+              <div><dt id="ticket-optin"></dt><dd>(Opt-In Status)</dd></div>
+              <div><dt id="ticket-apple"></dt><dd>(Apple Biz Msg ID)</dd></div>
+            </dl>
+            <p class="ticket-seats"><span>Seats</span> <span id="ticket-seats"></span></p>
+          </div>
+          <div class="ticket-scan">
+            <div class="ticket-barcode" aria-hidden="true"></div>
+            <p class="ticket-admit">Admit one</p>
+          </div>
+        </div>
+      </div>
+      <div class="ticket-rail" aria-hidden="true"></div>
+    </article>
+    <section class="order-lists" aria-label="Order">
+      <div class="food-box">
+        <table class="food-table">
+          <colgroup>
+            <col class="qty">
+            <col class="size">
+            <col>
+            <col class="butter">
+            <col class="price">
+            <col class="discount">
+            <col class="due">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Quantity</th>
+              <th>Size</th>
+              <th>Item</th>
+              <th>Butter</th>
+              <th>Price</th>
+              <th>Discount</th>
+              <th>Discounted Price</th>
+            </tr>
+          </thead>
+          <tbody id="order-rows"></tbody>
+        </table>
+      </div>
+      <p class="order-total"><span>Total</span><span id="order-total">$0.00</span></p>
+    </section>
+  </main>
+  <script src="board.js"></script>
+</body>
+</html>
