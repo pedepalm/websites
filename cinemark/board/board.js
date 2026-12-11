@@ -22,6 +22,14 @@
     return (amount.charAt(0) === "-" ? "-$" : "$") + amount.replace(/^-/, "");
   }
 
+  function wrapId(value) {
+    var clean = text(value);
+    var parts = [];
+    var size = 34;
+    for (var i = 0; i < clean.length; i += size) parts.push(clean.slice(i, i + size));
+    return parts.join("\n");
+  }
+
   function intervalMs() {
     var seconds = Number(refreshEl.value);
     if (seconds < 1 || seconds > 5) seconds = 3;
@@ -47,25 +55,29 @@
     ticketPhone.textContent = text(data.phone);
     ticketOrder.textContent = text(data.orderid);
     stubOrder.textContent = text(data.orderid);
-    ticketOptin.textContent = text(data.optin);
-    ticketApple.textContent = text(data.abcuserid);
+    var optin = text(data.optin);
+    var optinKey = optin.toLowerCase();
+    ticketOptin.textContent = optin;
+    ticketOptin.className = optinKey === "in" || optinKey === "out" || optinKey === "unknown" ? "opt-" + optinKey : "";
+    ticketApple.textContent = wrapId(data.abcuserid);
     orderRows.replaceChildren();
     rows.forEach(function (row) {
       if (!row || typeof row !== "object") return;
       var line = document.createElement("tr");
-      var discounted = text(row.discounted);
+      var extended = text(row.extended);
       cell(line, text(row.quantity));
       cell(line, text(row.size));
       cell(line, text(row.item));
       cell(line, text(row.butter));
       cell(line, dollars(text(row.price)));
-      cell(line, dollars(text(row.discount)));
-      cell(line, dollars(discounted), "net");
+      cell(line, text(row.discount));
+      cell(line, dollars(extended), "net");
+      cell(line, text(row.pickup));
       orderRows.appendChild(line);
       if (row.kind === "seat" && text(row.item)) seats.push(text(row.item));
-      if (/^-?\d+\.\d{2}$/.test(discounted)) totalCents += Math.round(Number(discounted) * 100);
+      if (/^-?\d+\.\d{2}$/.test(extended)) totalCents += Math.round(Number(extended) * 100);
     });
-    ticketSeats.textContent = seats.join("  ");
+    ticketSeats.textContent = seats.join(", ");
     var sign = totalCents < 0 ? "-" : "";
     var abs = Math.abs(totalCents);
     orderTotal.textContent = sign + "$" + (abs / 100).toFixed(2);

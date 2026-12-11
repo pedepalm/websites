@@ -82,13 +82,7 @@ function plainText(value, limit) {
 }
 
 function optinText(value) {
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  const text = plainText(value, 40);
-  const lower = text.toLowerCase();
-  if (!lower) return "";
-  if (lower === "yes" || lower === "true" || lower === "1") return "Yes";
-  if (lower === "no" || lower === "false" || lower === "0") return "No";
-  return text;
+  return plainText(value, 40);
 }
 
 function toNumber(value) {
@@ -105,31 +99,18 @@ function moneyString(cents) {
   return `${sign}${dollars}.${rest}`;
 }
 
-function lineMoney(priceRaw, discountRaw, extendedRaw) {
-  const price = toNumber(priceRaw);
-  const discount = toNumber(discountRaw);
-  const extended = toNumber(extendedRaw);
-  if (price == null && extended == null) {
-    return { price: "", discount: "", discounted: "" };
-  }
-  const priceCents = price == null ? 0 : Math.round(price * 100);
-  let netCents = priceCents;
-  let discountCents = 0;
-  if (extended != null) {
-    netCents = Math.round(extended * 100);
-    discountCents = priceCents - netCents;
-  } else if (discount != null && discount > 1) {
-    discountCents = Math.round(discount * 100);
-    netCents = priceCents - discountCents;
-  } else if (discount != null) {
-    discountCents = Math.round(priceCents * discount);
-    netCents = priceCents - discountCents;
-  }
-  return {
-    price: moneyString(priceCents),
-    discount: moneyString(discountCents),
-    discounted: moneyString(netCents)
-  };
+function moneyText(value) {
+  const number = toNumber(value);
+  if (number == null) return "";
+  return moneyString(Math.round(number * 100));
+}
+
+function percentText(value) {
+  const number = toNumber(value);
+  if (number == null) return "";
+  const scaled = Math.round(number * 10000) / 100;
+  const text = scaled.toFixed(2).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+  return `${text}%`;
 }
 
 function groupName(value) {
@@ -147,13 +128,9 @@ function qtyText(value) {
 
 function displayRow(fields) {
   const kind = groupName(fieldValue(fields, "item"));
-  const seatCost = fieldValue(fields, "seatcost");
-  const itemCost = fieldValue(fields, "itemcost");
-  const money = lineMoney(
-    kind === "seat" && toNumber(seatCost) != null ? seatCost : itemCost,
-    fieldValue(fields, "discount"),
-    fieldValue(fields, "extendedcost")
-  );
+  const priceRaw = kind === "seat" && toNumber(fieldValue(fields, "seatcost")) != null
+    ? fieldValue(fields, "seatcost")
+    : fieldValue(fields, "itemcost");
   let item = "";
   if (kind === "seat") item = plainText(fieldValue(fields, "seat"), 40);
   else if (kind === "candy") item = plainText(fieldValue(fields, "candy"), 80);
@@ -165,9 +142,10 @@ function displayRow(fields) {
     size: kind === "popcorn" || kind === "drink" ? plainText(fieldValue(fields, "size"), 40) : "",
     item,
     butter: kind === "popcorn" ? plainText(fieldValue(fields, "butter"), 40) : "",
-    price: money.price,
-    discount: money.discount,
-    discounted: money.discounted
+    price: moneyText(priceRaw),
+    discount: percentText(fieldValue(fields, "discount")),
+    extended: moneyText(fieldValue(fields, "extendedcost")),
+    pickup: plainText(fieldValue(fields, "pickuppref"), 80)
   };
 }
 

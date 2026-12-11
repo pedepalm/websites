@@ -48,16 +48,15 @@
         <div class="ticket-face">
           <div class="ticket-info">
             <dl>
-              <div><dt id="ticket-phone">+19723428062</dt><dd>(Phone #)</dd></div>
-              <div><dt id="ticket-order"></dt><dd>(Order No.)</dd></div>
-              <div><dt id="ticket-optin"></dt><dd>(Opt-In Status)</dd></div>
-              <div><dt id="ticket-apple"></dt><dd>(Apple Biz Msg ID)</dd></div>
+              <div><dt>Phone #</dt><dd id="ticket-phone"></dd></div>
+              <div><dt>Order No.</dt><dd id="ticket-order"></dd></div>
+              <div><dt>Opt-In Status</dt><dd id="ticket-optin"></dd></div>
+              <div><dt>Apple Business Message ID</dt><dd id="ticket-apple"></dd></div>
             </dl>
-            <p class="ticket-seats"><span>Seats</span> <span id="ticket-seats"></span></p>
+            <p class="ticket-seats"><span class="seats-label">Seats</span><span id="ticket-seats"></span></p>
           </div>
           <div class="ticket-scan">
             <div class="ticket-barcode" aria-hidden="true"></div>
-            <p class="ticket-admit">Admit one</p>
           </div>
         </div>
       </div>
@@ -74,6 +73,7 @@
             <col class="price">
             <col class="discount">
             <col class="due">
+            <col class="pickup">
           </colgroup>
           <thead>
             <tr>
@@ -83,7 +83,8 @@
               <th>Butter</th>
               <th>Price</th>
               <th>Discount</th>
-              <th>Discounted Price</th>
+              <th>Extended Price</th>
+              <th>Pickup Preference</th>
             </tr>
           </thead>
           <tbody id="order-rows"></tbody>

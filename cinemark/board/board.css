@@ -134,29 +134,22 @@ body.board-page {
   padding: 0 10px 0 0;
 }
 
-.ticket-admit {
-  margin: 0;
-  padding: 4px 6px;
-  writing-mode: vertical-rl;
-  color: var(--primary-dark);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-size: 12px;
-}
-
 .ticket-info dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 18px;
+  gap: 12px 18px;
   margin: 0;
 }
 
-.ticket-info dt { font-weight: 700; }
-.ticket-info dd { margin: 2px 0 0; color: #666; font-size: 13px; }
+.ticket-info dt { font-weight: 700; color: #1a1a1a; }
+.ticket-info dd { margin: 2px 0 0; color: #1a1a1a; font-weight: 400; }
+#ticket-apple { white-space: pre-line; }
+.ticket-info .opt-in { color: #0d7a32; font-weight: 700; }
+.ticket-info .opt-out { color: var(--primary); font-weight: 700; }
+.ticket-info .opt-unknown { color: #6b6b6b; font-weight: 700; }
 
-.ticket-seats { margin: 14px 0 0; font-weight: 700; }
-.ticket-seats span { margin-right: 8px; color: var(--primary); }
+.ticket-seats { margin: 14px 0 0; font-weight: 700; color: var(--primary); }
+.ticket-seats .seats-label { margin-right: 8px; color: #1a1a1a; }
 
 .ticket-barcode {
   width: 86px;
@@ -193,12 +186,13 @@ body.board-page {
   font-size: 14px;
 }
 
-.food-table col.qty { width: 88px; }
-.food-table col.size { width: 78px; }
-.food-table col.butter { width: 92px; }
-.food-table col.price { width: 84px; }
-.food-table col.discount { width: 96px; }
-.food-table col.due { width: 156px; }
+.food-table col.qty { width: 96px; }
+.food-table col.size { width: 64px; }
+.food-table col.butter { width: 76px; }
+.food-table col.price { width: 72px; }
+.food-table col.discount { width: 92px; }
+.food-table col.due { width: 88px; }
+.food-table col.pickup { width: 112px; }
 
 .food-table th,
 .food-table td {
@@ -207,7 +201,15 @@ body.board-page {
   border-bottom: 1px solid var(--line);
 }
 
-.food-table th { font-weight: 700; }
+.food-table th {
+  padding: 8px 6px;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.15;
+  vertical-align: bottom;
+}
 .food-table tr:last-child td { border-bottom: 0; }
 .food-table .net { color: #1254c4; font-weight: 700; }
 
