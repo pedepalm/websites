@@ -50,3 +50,6 @@
   to = "/ambtest/index.html"
   status = 200
   force = true
+
+[functions."ccsvcapp-refresh"]
+schedule = "0 14 * * 0"
