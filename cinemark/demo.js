@@ -670,6 +670,7 @@ bindDemoButton("#demo-jds-blanks", async () => {
 
 bindDemoButton("#demo-total-cleanup", async () => {
   await postDemoAction("order-cleanup");
+  await postDemoAction("set-optin-unknown");
   await postDemoAction("clear-apple-id");
   if (!wxccConnected) throw new Error(CALLBACK_LOGIN_ERROR);
   await clearScheduledCallbacks();
