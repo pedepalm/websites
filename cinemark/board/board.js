@@ -17,6 +17,8 @@
   var orderBalance = document.getElementById("order-balance");
   var lastBody = "";
   var timer = 0;
+  var phoneStorage = "cinemark-board-phone";
+  var refreshStorage = "cinemark-board-refresh";
 
   function text(value) {
     return String(value == null ? "" : value).replace(/[\u0000-\u001F]/g, "").trim();
@@ -46,6 +48,35 @@
     timer = 0;
     if (refreshEl.value === "0") return;
     timer = window.setInterval(load, intervalMs());
+  }
+
+  function storedValue(name) {
+    try {
+      return text(window.localStorage.getItem(name));
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function remember(select, name) {
+    try {
+      window.localStorage.setItem(name, select.value);
+    } catch (error) {
+      return;
+    }
+  }
+
+  function restore(select, name) {
+    var saved = storedValue(name);
+    if (!saved) return;
+    var options = select.options;
+    var i;
+    for (i = 0; i < options.length; i += 1) {
+      if (options[i].value === saved) {
+        select.value = saved;
+        return;
+      }
+    }
   }
 
   function cell(row, value, className) {
@@ -145,11 +176,17 @@
   }
 
   phoneEl.addEventListener("change", function () {
+    remember(phoneEl, phoneStorage);
     lastBody = "";
     load();
     restart();
   });
-  refreshEl.addEventListener("change", restart);
+  refreshEl.addEventListener("change", function () {
+    remember(refreshEl, refreshStorage);
+    restart();
+  });
+  restore(phoneEl, phoneStorage);
+  restore(refreshEl, refreshStorage);
   load();
   restart();
 })();
