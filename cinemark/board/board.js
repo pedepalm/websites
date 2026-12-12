@@ -102,7 +102,7 @@
       ticketApple.textContent = "unknown";
       ticketApple.className = "channel-unknown";
     } else if (appleId.toLowerCase() === "rcs") {
-      ticketApple.textContent = "Android";
+      ticketApple.textContent = "RCS / Android";
       ticketApple.className = "channel-android";
     } else if (appleId.indexOf("urn:") === 0) {
       ticketApple.textContent = "Established";
