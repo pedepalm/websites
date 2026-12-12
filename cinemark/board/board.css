@@ -231,15 +231,33 @@ body.board-page {
 .food-table tr:last-child td { border-bottom: 0; }
 .food-table .net { color: #1254c4; font-weight: 700; }
 
-.order-total {
-  margin: 16px 10px 0 0;
+.order-summary {
+  width: max-content;
+  margin: 16px 10px 0 auto;
   text-align: right;
+}
+
+.order-total,
+.order-payment,
+.order-balance {
+  margin: 0;
   color: #0d7a32;
   font-size: 28px;
   font-weight: 700;
 }
 
-.order-total span { margin-right: 8px; }
+.order-payment,
+.order-balance { margin-top: 8px; }
+
+.order-total span,
+.order-payment span,
+.order-balance span { margin-right: 8px; }
+
+.order-balance-line {
+  margin: 10px 0 0;
+  border: 0;
+  border-top: 2px solid #0d7a32;
+}
 
 @media (max-width: 640px) {
   .board-location,

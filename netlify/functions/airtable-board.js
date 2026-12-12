@@ -262,6 +262,7 @@ exports.handler = async (event) => {
     const orderid = plainText(fieldValue(idRow.fields, "orderid"), 32);
     const safeOrderId = ORDER_ID.test(orderid) ? orderid : "";
     const optin = optinText(fieldValue(idRow.fields, "optin") ?? fieldValue(appleRow.fields, "optin"));
+    const identityPayment = plainText(fieldValue(idRow.fields, "payment"), 40);
     const abcuserid = plainText(fieldValue(appleRow.fields, "abcuserid"), 200);
 
     let rows = [];
@@ -287,6 +288,7 @@ exports.handler = async (event) => {
       phone,
       orderid: safeOrderId,
       optin,
+      identityPayment,
       abcuserid,
       rows
     });

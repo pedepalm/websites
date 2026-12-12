@@ -10,6 +10,11 @@
   var stubOrder = document.getElementById("stub-order");
   var orderRows = document.getElementById("order-rows");
   var orderTotal = document.getElementById("order-total");
+  var orderPaymentRow = document.getElementById("order-payment-row");
+  var orderPayment = document.getElementById("order-payment");
+  var orderBalanceLine = document.getElementById("order-balance-line");
+  var orderBalanceRow = document.getElementById("order-balance-row");
+  var orderBalance = document.getElementById("order-balance");
   var lastBody = "";
   var timer = 0;
 
@@ -94,9 +99,22 @@
       }
     });
     ticketSeats.textContent = seats.join(", ");
-    var sign = totalCents < 0 ? "-" : "";
-    var abs = Math.abs(totalCents);
-    orderTotal.textContent = sign + "$" + (abs / 100).toFixed(2);
+    orderTotal.textContent = moneyFromCents(totalCents);
+    var paid = text(data.identityPayment).toLowerCase() === "paid";
+    orderPaymentRow.hidden = !paid;
+    orderBalanceLine.hidden = !paid;
+    orderBalanceRow.hidden = !paid;
+    if (paid) {
+      var paymentCents = -totalCents;
+      orderPayment.textContent = moneyFromCents(paymentCents);
+      orderBalance.textContent = moneyFromCents(totalCents + paymentCents);
+    }
+  }
+
+  function moneyFromCents(cents) {
+    var sign = cents < 0 ? "-" : "";
+    var abs = Math.abs(cents);
+    return sign + "$" + (abs / 100).toFixed(2);
   }
 
   function load() {

@@ -92,7 +92,12 @@
           <tbody id="order-rows"></tbody>
         </table>
       </div>
-      <p class="order-total"><span>Total Due</span><span id="order-total">$0.00</span></p>
+      <div class="order-summary">
+        <p class="order-total"><span>Total Due</span><span id="order-total">$0.00</span></p>
+        <p class="order-payment" id="order-payment-row" hidden><span>Payment</span><span id="order-payment"></span></p>
+        <hr class="order-balance-line" id="order-balance-line" hidden>
+        <p class="order-balance" id="order-balance-row" hidden><span>Balance</span><span id="order-balance"></span></p>
+      </div>
     </section>
   </main>
   <script src="board.js"></script>
