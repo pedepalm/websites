@@ -1,17 +1,32 @@
 [build]
   functions = "netlify/functions"
 
+# Login gate. Which login and mode each path uses lives in netlify/edge-functions/login-gate.js.
 [[edge_functions]]
-  function = "cinemark-demo-login"
+  function = "login-gate"
   path = "/cinemark"
 
 [[edge_functions]]
-  function = "cinemark-demo-login"
+  function = "login-gate"
   path = "/cinemark/*"
+
+[[edge_functions]]
+  function = "login-gate"
+  path = "/webhooks"
+
+[[edge_functions]]
+  function = "login-gate"
+  path = "/webhooks/*"
 
 [[redirects]]
   from = "/cinemark/demo-login"
   to = "/.netlify/functions/demo-login"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/site-login"
+  to = "/.netlify/functions/site-login"
   status = 200
   force = true
 

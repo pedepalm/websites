@@ -1,4 +1,30 @@
-const STATUS = "/.netlify/functions/demo-login";
+/* Login gate for protected paths. Each gated path also needs an [[edge_functions]] entry in netlify.toml. */
+
+const LOGINS = {
+  demo: { title: "Demo Login", endpoint: "/cinemark/demo-login", status: "/.netlify/functions/demo-login" },
+  site: { title: "Login", endpoint: "/site-login", status: "/.netlify/functions/site-login" }
+};
+
+// login: which username/password protects the path.
+// mode "switch": only while the demo Login Required switch is on. mode "always": no matter what.
+const POLICIES = {
+  "/cinemark": { login: "demo", mode: "switch" },
+  "/webhooks": { login: "site", mode: "always" }
+};
+
+const OPEN_PATHS = new Set([
+  "/cinemark/demo-login",
+  "/cinemark/prefoodpay",
+  "/cinemark/prefoodpay.html",
+  "/webhooks/api"
+]);
+
+function policyFor(pathname) {
+  for (const [prefix, policy] of Object.entries(POLICIES)) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return policy;
+  }
+  return null;
+}
 
 function isAsset(pathname) {
   return /\.(?:css|js|mjs|png|jpe?g|gif|webp|svg|ico|mp4|webm|woff2?|ttf|map|json|txt)$/i.test(pathname);
@@ -7,21 +33,20 @@ function isAsset(pathname) {
 function isPage(request, pathname) {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/cinemark/demo-login") return false;
-  if (path === "/cinemark/prefoodpay" || path === "/cinemark/prefoodpay.html") return false;
+  if (OPEN_PATHS.has(path)) return false;
   if (/\.[a-z0-9]+$/i.test(path) && !path.endsWith(".html")) return false;
   const accept = request.headers.get("accept") || "";
   if (accept && !accept.includes("text/html") && !accept.includes("*/*")) return false;
   return true;
 }
 
-function loginPage() {
+function loginPage(login) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Demo Login</title>
+  <title>${login.title}</title>
   <style>
     body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); font-family: "Work Sans", sans-serif; color: #1a1a1a; }
     form { width: min(360px, calc(100% - 32px)); background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 8px 28px rgba(0,0,0,0.18); }
@@ -33,20 +58,20 @@ function loginPage() {
   </style>
 </head>
 <body>
-  <form id="demo-login-form">
-    <h1>Demo Login</h1>
+  <form id="login-form">
+    <h1>${login.title}</h1>
     <label>Username <input name="username" autocomplete="username" required></label>
     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
     <button type="submit">Log in</button>
-    <p id="demo-login-error" role="alert"></p>
+    <p id="login-error" role="alert"></p>
   </form>
   <script>
-    document.querySelector("#demo-login-form").addEventListener("submit", async (event) => {
+    document.querySelector("#login-form").addEventListener("submit", async (event) => {
       event.preventDefault();
-      const error = document.querySelector("#demo-login-error");
+      const error = document.querySelector("#login-error");
       error.textContent = "";
       const form = new FormData(event.currentTarget);
-      const response = await fetch("/cinemark/demo-login", {
+      const response = await fetch("${login.endpoint}", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ username: form.get("username"), password: form.get("password") })
@@ -65,11 +90,13 @@ function loginPage() {
 
 export default async (request, context) => {
   const url = new URL(request.url);
-  if (!isPage(request, url.pathname) || isAsset(url.pathname)) return context.next();
+  const policy = policyFor(url.pathname);
+  if (!policy || !isPage(request, url.pathname) || isAsset(url.pathname)) return context.next();
+  const login = LOGINS[policy.login];
 
   let status = { required: true, loggedIn: false };
   try {
-    const response = await fetch(new URL(STATUS, url.origin), {
+    const response = await fetch(new URL(login.status, url.origin), {
       headers: {
         Accept: "application/json",
         cookie: request.headers.get("cookie") || ""
@@ -81,8 +108,9 @@ export default async (request, context) => {
     status = { required: true, loggedIn: false };
   }
 
-  if (!status.required || status.loggedIn) return context.next();
-  return new Response(loginPage(), {
+  const required = policy.mode === "always" || status.required;
+  if (!required || status.loggedIn) return context.next();
+  return new Response(loginPage(login), {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",

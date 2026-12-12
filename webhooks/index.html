@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webhook Catcher</title>
+  <style>
+    :root { --line: #e3e5e8; --muted: #6b7280; --bg: #f6f7f9; --error: #c62828; --warn: #b26a00; --ok: #2e7d32; --info: #1d5fbf; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1a1a; background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--line); }
+    header h1 { margin: 0 12px 0 0; font-size: 18px; }
+    .url { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 280px; }
+    .url code { padding: 6px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+    button:hover { background: var(--bg); }
+    button.danger { color: var(--error); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .field { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+    .field select, .field input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-weight: 400; }
+    .field input { width: 180px; font-family: ui-monospace, Consolas, monospace; }
+    #name-error { flex-basis: 100%; margin: 0; color: var(--error); font-size: 13px; }
+    #status { font-size: 13px; color: var(--muted); }
+    main { flex: 1; display: flex; min-height: 0; }
+    #side { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 1px solid var(--line); }
+    #new-note { margin: 6px 10px; border: 0; border-radius: 999px; background: var(--info); color: #fff; font-weight: 600; }
+    #new-note:hover { background: #164c99; }
+    #list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+    #list li { padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+    #list li:hover { background: var(--bg); }
+    #list li.selected { background: #e8f0fe; }
+    .row1 { display: flex; align-items: center; gap: 8px; }
+    .method { font-weight: 700; font-size: 12px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+    .dot.error { background: var(--error); } .dot.warn { background: var(--warn); } .dot.ok { background: var(--ok); }
+    .row2 { color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    #detail { flex: 1; overflow-y: auto; padding: 18px 22px; }
+    #detail h2 { font-size: 15px; margin: 22px 0 8px; }
+    #detail > :first-child { margin-top: 0; }
+    .empty { color: var(--muted); }
+    .gone { padding: 8px 12px; margin-bottom: 14px; border-radius: 6px; background: #fff4e5; color: var(--warn); font-size: 14px; }
+    .check { padding: 8px 12px; margin-bottom: 6px; border-radius: 6px; border-left: 4px solid; background: #fff; font-size: 14px; }
+    .check strong { display: block; }
+    .check.error { border-color: var(--error); } .check.error strong { color: var(--error); }
+    .check.warn { border-color: var(--warn); } .check.warn strong { color: var(--warn); }
+    .check.ok { border-color: var(--ok); } .check.ok strong { color: var(--ok); }
+    .check.info { border-color: var(--info); } .check.info strong { color: var(--info); }
+    .check pre { margin: 6px 0 0; padding: 6px 8px; background: var(--bg); }
+    table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
+    td { padding: 5px 10px; border: 1px solid var(--line); vertical-align: top; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
+    td:first-child { width: 230px; font-weight: 600; color: #374151; }
+    .bodyhead { display: flex; align-items: center; gap: 10px; }
+    .bodyhead h2 { flex: 1; }
+    .truncated { padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; background: #fff4e5; color: var(--warn); font-size: 14px; font-weight: 600; }
+    pre.body { margin: 0; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+    .meta { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Webhook Catcher</h1>
+    <label class="field">Slot <select id="slot"></select></label>
+    <form id="name-form" class="field">
+      <label class="field">Name <input id="name" maxlength="40" placeholder="unnamed" autocomplete="off" spellcheck="false"></label>
+      <button type="submit">Save name</button>
+    </form>
+    <div class="url">
+      <code id="hook-url"></code>
+      <button type="button" id="copy-url">Copy URL</button>
+    </div>
+    <span id="status"></span>
+    <button type="button" id="pause">Pause</button>
+    <button type="button" id="clear" class="danger">Clear slot</button>
+    <p id="name-error" role="alert" hidden></p>
+  </header>
+  <main>
+    <div id="side">
+      <button type="button" id="new-note" hidden></button>
+      <ul id="list"></ul>
+    </div>
+    <section id="detail"><p class="empty">Waiting for webhooks. Send a request to the URL above.</p></section>
+  </main>
+
+  <script>
+    const API = "/webhooks/api";
+    const POLL_MS = 3000;
+    const MAX_BODY_KB = 512;
+    const SLOT_COUNT = 10;
+    const NAME_PATTERN = /^[a-z0-9-]{1,40}$/;
+    const list = document.querySelector("#list");
+    const newNote = document.querySelector("#new-note");
+    const slotSelect = document.querySelector("#slot");
+    const nameInput = document.querySelector("#name");
+    const nameError = document.querySelector("#name-error");
+
+    let slots = Array(SLOT_COUNT).fill("");
+    let slot = Math.min(SLOT_COUNT, Math.max(1, Number(localStorage.getItem("webhookSlot")) || 1));
+    let nameDirty = false;
+    let generation = 0;
+    let items = [];
+    let pending = [];
+    let selected = null;
+    let paused = false;
+    let timer = 0;
+
+    function hookUrl() {
+      const name = slots[slot - 1];
+      return name ? `${location.origin}/webhook/${name}` : "";
+    }
+
+    function showNameError(text) {
+      nameError.textContent = text;
+      nameError.hidden = !text;
+    }
+
+    function renderSlots() {
+      slotSelect.replaceChildren();
+      slots.forEach((name, index) => {
+        const option = el("option", "", `${index + 1} · ${name || "(unnamed)"}`);
+        option.value = String(index + 1);
+        slotSelect.append(option);
+      });
+      slotSelect.value = String(slot);
+      if (!nameDirty) nameInput.value = slots[slot - 1];
+      const url = hookUrl();
+      document.querySelector("#hook-url").textContent = url || "Name this slot to get a URL. Unnamed slots accept nothing.";
+      document.querySelector("#copy-url").disabled = !url;
+    }
+
+    slotSelect.addEventListener("change", () => {
+      slot = Number(slotSelect.value);
+      localStorage.setItem("webhookSlot", String(slot));
+      generation += 1;
+      items = [];
+      pending = [];
+      selected = null;
+      nameDirty = false;
+      showNameError("");
+      renderSlots();
+      render();
+      poll();
+    });
+    nameInput.addEventListener("input", () => {
+      nameDirty = true;
+      showNameError("");
+    });
+    document.querySelector("#name-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const old = slots[slot - 1];
+      if (name && !NAME_PATTERN.test(name)) {
+        return showNameError("Names can only use lowercase letters, numbers, and dashes, up to 40 characters.");
+      }
+      if (name && slots.some((existing, index) => existing === name && index !== slot - 1)) {
+        return showNameError(`"${name}" is already used by another slot.`);
+      }
+      if (name === old) {
+        nameDirty = false;
+        return showNameError("");
+      }
+      if (old && !confirm(`The old URL /webhook/${old} will stop working right away. Continue?`)) return;
+      const response = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slot, name })
+      });
+      if (response.status === 401) return loginExpired();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return showNameError(data.error || "Could not save the name.");
+      slots = data.slots;
+      nameDirty = false;
+      showNameError("");
+      renderSlots();
+      renderDetail();
+      setStatus(name ? `Saved as ${name}` : "Name removed");
+    });
+
+    document.querySelector("#copy-url").addEventListener("click", () => copy(hookUrl(), "#copy-url"));
+    document.querySelector("#pause").addEventListener("click", (event) => {
+      paused = !paused;
+      event.currentTarget.textContent = paused ? "Resume" : "Pause";
+      setStatus(paused ? "Paused" : "Listening");
+      if (!paused) poll();
+    });
+    document.querySelector("#clear").addEventListener("click", async () => {
+      if (!confirm(`Delete every captured request in slot ${slot}?`)) return;
+      const response = await fetch(`${API}?slot=${slot}`, { method: "DELETE" });
+      if (response.status === 401) return loginExpired();
+      items = [];
+      pending = [];
+      render();
+    });
+    newNote.addEventListener("click", () => {
+      list.scrollTop = 0;
+      revealPending();
+    });
+    list.addEventListener("scroll", () => {
+      if (atTop() && pending.length) revealPending();
+    });
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function setStatus(text) {
+      document.querySelector("#status").textContent = text;
+    }
+
+    function loginExpired() {
+      paused = true;
+      clearTimeout(timer);
+      document.querySelector("#pause").textContent = "Resume";
+      setStatus("Login expired. Reload the page to log in again.");
+    }
+
+    async function copy(text, buttonSelector) {
+      const button = document.querySelector(buttonSelector);
+      const label = button.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Copy failed";
+      }
+      setTimeout(() => { button.textContent = label; }, 1200);
+    }
+
+    function header(item, name) {
+      const match = Object.keys(item.headers || {}).find((key) => key.toLowerCase() === name);
+      return match ? String(item.headers[match]) : "";
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+
+    function parseJson(text) {
+      try {
+        return { ok: true, value: JSON.parse(text) };
+      } catch (error) {
+        const message = String(error.message || error);
+        const found = message.match(/position (\d+)/);
+        if (!found) return { ok: false, message };
+        const position = Number(found[1]);
+        const before = text.slice(0, position);
+        const line = before.split("\n").length;
+        const column = position - before.lastIndexOf("\n");
+        const lineText = text.split("\n")[line - 1] || "";
+        const snippet = `${lineText}\n${" ".repeat(Math.max(0, column - 1))}^`;
+        return { ok: false, message: message.replace(/\s*\(line \d+ column \d+\)/, ""), line, column, snippet };
+      }
+    }
+
+    function looksLikeJson(text) {
+      return /^\s*[\[{]/.test(text);
+    }
+
+    function runChecks(item) {
+      const found = [];
+      const add = (level, title, detail, snippet) => found.push({ level, title, detail, snippet });
+      const type = header(item, "content-type");
+      const saysJson = /[/+]json\b/i.test(type);
+      const text = item.encoding === "text" ? item.body : null;
+      const hasBody = item.size > 0;
+
+      if (!hasBody && ["POST", "PUT", "PATCH"].includes(item.method)) {
+        add("warn", "Empty body", `This ${item.method} request had no body.`);
+      }
+      if (hasBody && !type) {
+        add("warn", "Missing Content-Type", "The request has a body but no Content-Type header, so receivers may not know how to read it.");
+      }
+      if (item.truncated) {
+        add("warn", "Body truncated", `The body was ${formatSize(item.size)}. Only the first ${MAX_BODY_KB} KB was saved, so JSON could not be checked.`);
+      } else if (text != null && hasBody && (saysJson || looksLikeJson(text))) {
+        const parsed = parseJson(text);
+        if (!parsed.ok) {
+          const where = parsed.line ? ` (line ${parsed.line}, column ${parsed.column})` : "";
+          const intro = saysJson ? "Content-Type says JSON, but the body is not valid JSON" : "The body looks like JSON but is not valid";
+          add("error", "Invalid JSON", `${intro}: ${parsed.message}${where}`, parsed.snippet);
+        } else if (type && !saysJson) {
+          add("warn", "Content-Type does not match body", `The body is JSON, but Content-Type is "${type}". Use application/json.`);
+        }
+      }
+      if (item.encoding === "base64") add("info", "Binary body", "The body is not UTF-8 text, so it is shown as base64.");
+      if (!found.some((check) => check.level === "error" || check.level === "warn")) {
+        found.unshift({ level: "ok", title: "No problems found" });
+      }
+      return found;
+    }
+
+    function worstLevel(checks) {
+      if (checks.some((check) => check.level === "error")) return "error";
+      if (checks.some((check) => check.level === "warn")) return "warn";
+      return "ok";
+    }
+
+    function preview(item) {
+      if (!item.size) return "(no body)";
+      if (item.encoding === "base64") return "(binary body)";
+      let text = item.body;
+      if (!item.truncated && looksLikeJson(text)) {
+        const parsed = parseJson(text);
+        if (parsed.ok) text = JSON.stringify(parsed.value);
+      }
+      return text.replace(/\s+/g, " ").trim().slice(0, 120);
+    }
+
+    function atTop() {
+      return list.scrollTop < 4;
+    }
+
+    function revealPending() {
+      if (!pending.length) return;
+      items = [...pending, ...items];
+      pending = [];
+      render();
+    }
+
+    function renderList() {
+      const scrollTop = list.scrollTop;
+      list.replaceChildren();
+      for (const item of items) {
+        const li = el("li", selected && item.id === selected.id ? "selected" : "");
+        const row1 = el("div", "row1");
+        row1.append(el("span", "", new Date(item.receivedAt).toLocaleTimeString()), el("span", "method", item.method));
+        const level = worstLevel(runChecks(item));
+        const dot = el("span", `dot ${level}`);
+        dot.title = level === "ok" ? "No problems found" : "A check failed";
+        row1.append(dot);
+        li.append(row1, el("div", "row2", preview(item)));
+        li.addEventListener("click", () => {
+          selected = item;
+          render();
+        });
+        list.append(li);
+      }
+      list.scrollTop = scrollTop;
+      newNote.hidden = !pending.length;
+      newNote.textContent = `${pending.length} new`;
+    }
+
+    function table(entries) {
+      const tbl = el("table");
+      for (const [key, value] of entries) {
+        const tr = el("tr");
+        tr.append(el("td", "", key), el("td", "", String(value)));
+        tbl.append(tr);
+      }
+      return tbl;
+    }
+
+    function renderDetail() {
+      const detail = document.querySelector("#detail");
+      const item = selected;
+      detail.replaceChildren();
+      if (!item) {
+        const message = slots[slot - 1]
+          ? "Waiting for webhooks. Send a request to the URL above."
+          : "This slot has no name, so it doesn't accept requests. Give it a name above.";
+        detail.append(el("p", "empty", message));
+        return;
+      }
+
+      const stillStored = items.some((entry) => entry.id === item.id) || pending.some((entry) => entry.id === item.id);
+      if (!stillStored) {
+        detail.append(el("div", "gone", "This request is no longer stored (it was cleared or pushed out by newer requests). It stays here until you pick another one."));
+      }
+
+      detail.append(el("h2", "", "Checks"));
+      for (const check of runChecks(item)) {
+        const box = el("div", `check ${check.level}`);
+        box.append(el("strong", "", check.title));
+        if (check.detail) box.append(el("span", "", check.detail));
+        if (check.snippet) box.append(el("pre", "", check.snippet));
+        detail.append(box);
+      }
+
+      detail.append(el("h2", "", "Request"));
+      detail.append(table([
+        ["Received", new Date(item.receivedAt).toLocaleString()],
+        ["Method", item.method],
+        ["Path", item.path],
+        ["Size", formatSize(item.size)],
+        ["Sender IP", item.ip || ""]
+      ]));
+
+      const query = Object.entries(item.query || {});
+      if (query.length) {
+        detail.append(el("h2", "", "Query string"));
+        detail.append(table(query));
+      }
+
+      detail.append(el("h2", "", "Headers"));
+      detail.append(table(Object.entries(item.headers || {}).sort(([a], [b]) => a.localeCompare(b))));
+
+      const head = el("div", "bodyhead");
+      head.append(el("h2", "", "Body"));
+      const copyButton = el("button", "", "Copy body");
+      copyButton.type = "button";
+      copyButton.id = "copy-body";
+      copyButton.addEventListener("click", () => copy(item.body, "#copy-body"));
+      head.append(copyButton);
+      detail.append(head);
+
+      if (!item.size) {
+        detail.append(el("p", "empty", "No body."));
+        return;
+      }
+      if (item.truncated) {
+        detail.append(el("div", "truncated", `Body truncated: the request body was ${formatSize(item.size)}, but only the first ${MAX_BODY_KB} KB was saved. The text below is cut off.`));
+      }
+      let shown = item.body;
+      if (!item.truncated && item.encoding === "text" && looksLikeJson(item.body)) {
+        const parsed = parseJson(item.body);
+        if (parsed.ok) shown = JSON.stringify(parsed.value, null, 2);
+      }
+      detail.append(el("pre", "body", shown));
+      if (shown !== item.body) detail.append(el("p", "meta", "Pretty-printed. Copy body copies the raw text exactly as received."));
+    }
+
+    function render() {
+      renderList();
+      renderDetail();
+    }
+
+    async function poll() {
+      clearTimeout(timer);
+      if (paused) return;
+      const started = generation;
+      try {
+        const newest = pending[0] || items[0];
+        const response = await fetch(`${API}?slot=${slot}&after=${encodeURIComponent(newest ? newest.id : "")}`, { cache: "no-store" });
+        if (started !== generation) return;
+        if (response.status === 401) return loginExpired();
+        if (!response.ok) throw new Error(String(response.status));
+        const data = await response.json();
+        if (started !== generation) return;
+        if (Array.isArray(data.slots)) {
+          const changed = data.slots.join() !== slots.join();
+          slots = data.slots;
+          if (changed) {
+            renderSlots();
+            if (!selected) renderDetail();
+          }
+        }
+        const current = new Set(data.keys);
+        const known = new Set([...items, ...pending].map((item) => item.id));
+        const fresh = data.items.filter((item) => !known.has(item.id)).sort((a, b) => (a.id < b.id ? 1 : -1));
+
+        const before = [...items, ...pending].map((item) => item.id).join();
+        items = items.filter((item) => current.has(item.id));
+        pending = pending.filter((item) => current.has(item.id));
+        if (fresh.length) {
+          if (atTop() || !items.length) {
+            items = [...fresh, ...pending, ...items];
+            pending = [];
+          } else {
+            pending = [...fresh, ...pending];
+          }
+        }
+        if (!selected && items.length) selected = items[0];
+        if ([...items, ...pending].map((item) => item.id).join() !== before) render();
+        setStatus(`Listening · ${items.length + pending.length} stored`);
+      } catch {
+        if (started !== generation) return;
+        setStatus("Connection problem, retrying");
+      }
+      if (!paused) timer = setTimeout(poll, POLL_MS);
+    }
+
+    renderSlots();
+    setStatus("Listening");
+    poll();
+  </script>
+</body>
+</html>
