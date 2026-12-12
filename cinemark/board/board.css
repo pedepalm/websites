@@ -141,7 +141,7 @@ body.board-page {
   margin: 0;
 }
 
-.ticket-info dt { font-weight: 700; color: #1a1a1a; }
+.ticket-info dt { font-weight: 700; color: #6b6b6b; }
 .ticket-info dd { margin: 2px 0 0; color: #1a1a1a; font-weight: 400; }
 #ticket-apple { white-space: pre-line; font-weight: 700; }
 #ticket-apple.channel-unknown { color: #6b6b6b; }
@@ -153,7 +153,7 @@ body.board-page {
 .ticket-info .opt-unknown { color: #6b6b6b; font-weight: 700; }
 
 .ticket-seats { margin: 14px 0 0; font-weight: 700; color: var(--primary); }
-.ticket-seats .seats-label { margin-right: 8px; color: #1a1a1a; }
+.ticket-seats .seats-label { margin-right: 8px; color: #6b6b6b; }
 
 .ticket-barcode {
   width: 86px;
