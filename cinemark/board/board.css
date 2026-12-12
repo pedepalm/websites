@@ -241,10 +241,13 @@ body.board-page {
 .order-payment,
 .order-balance {
   margin: 0;
-  color: #0d7a32;
   font-size: 28px;
   font-weight: 700;
 }
+
+.order-total { color: #1a1a1a; }
+.order-payment { color: #0d7a32; }
+.order-balance { color: #d00; }
 
 .order-payment,
 .order-balance { margin-top: 8px; }
@@ -256,7 +259,7 @@ body.board-page {
 .order-balance-line {
   margin: 10px 0 0;
   border: 0;
-  border-top: 2px solid #0d7a32;
+  border-top: 2px solid #1a1a1a;
 }
 
 @media (max-width: 640px) {
