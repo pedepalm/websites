@@ -76,7 +76,9 @@
       cell(line, text(row.payment));
       orderRows.appendChild(line);
       if (row.kind === "seat" && text(row.item)) seats.push(text(row.item));
-      if (/^-?\d+\.\d{2}$/.test(extended)) totalCents += Math.round(Number(extended) * 100);
+      if (text(row.payment).toLowerCase() === "pending" && /^-?\d+\.\d{2}$/.test(extended)) {
+        totalCents += Math.round(Number(extended) * 100);
+      }
     });
     ticketSeats.textContent = seats.join(", ");
     var sign = totalCents < 0 ? "-" : "";
