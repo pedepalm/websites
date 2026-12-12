@@ -43,6 +43,8 @@
 
   function restart() {
     window.clearInterval(timer);
+    timer = 0;
+    if (refreshEl.value === "0") return;
     timer = window.setInterval(load, intervalMs());
   }
 
