@@ -59,7 +59,20 @@
     var optinKey = optin.toLowerCase();
     ticketOptin.textContent = optin;
     ticketOptin.className = optinKey === "in" || optinKey === "out" || optinKey === "unknown" ? "opt-" + optinKey : "";
-    ticketApple.textContent = wrapId(data.abcuserid);
+    var appleId = text(data.abcuserid);
+    if (!appleId) {
+      ticketApple.textContent = "unknown";
+      ticketApple.className = "channel-unknown";
+    } else if (appleId.toLowerCase() === "rcs") {
+      ticketApple.textContent = "Android";
+      ticketApple.className = "channel-android";
+    } else if (appleId.indexOf("urn:") === 0) {
+      ticketApple.textContent = "Established";
+      ticketApple.className = "channel-established";
+    } else {
+      ticketApple.textContent = wrapId(appleId);
+      ticketApple.className = "channel-raw";
+    }
     orderRows.replaceChildren();
     rows.forEach(function (row) {
       if (!row || typeof row !== "object") return;
@@ -75,7 +88,7 @@
       cell(line, text(row.pickup));
       cell(line, text(row.payment));
       orderRows.appendChild(line);
-      if (row.kind === "seat" && text(row.item)) seats.push(text(row.item));
+      if (row.kind === "seat" && text(row.item) && !(Number(extended) < 0)) seats.push(text(row.item));
       if (text(row.payment).toLowerCase() === "pending" && /^-?\d+\.\d{2}$/.test(extended)) {
         totalCents += Math.round(Number(extended) * 100);
       }

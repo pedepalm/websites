@@ -1,5 +1,5 @@
 /* Checkout demo cleanup. AIRTABLE_TOKEN stays on the server.
-   orderid is cleared on AIRTABLE_ID_TABLE. Total demo cleanup also sets
+   orderid and payment are cleared on AIRTABLE_ID_TABLE. Total demo cleanup also sets
    optin to unknown on that row. abcuserid is updated on AIRTABLE_TABLE.
    The order table defaults to the Cinemark orders table and can be overridden
    with AIRTABLE_ORDER_TABLE. */
@@ -156,7 +156,7 @@ exports.handler = async (event) => {
       if (!cleared.ok) return json(cleared.status, { error: cleared.error });
       const identity = await findRecord(token, base, cleanSecret(process.env.AIRTABLE_ID_TABLE), phone);
       if (!identity.ok) return json(identity.status, { error: identity.error });
-      const updated = await patchFields(token, identity.url, identity.recordId, { orderid: null });
+      const updated = await patchFields(token, identity.url, identity.recordId, { orderid: null, payment: null });
       if (!updated.ok) return json(updated.status, { error: updated.error });
       return json(200, { ok: true });
     }

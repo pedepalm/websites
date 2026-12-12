@@ -143,7 +143,11 @@ body.board-page {
 
 .ticket-info dt { font-weight: 700; color: #1a1a1a; }
 .ticket-info dd { margin: 2px 0 0; color: #1a1a1a; font-weight: 400; }
-#ticket-apple { white-space: pre-line; font-size: 0.6em; }
+#ticket-apple { white-space: pre-line; font-weight: 700; }
+#ticket-apple.channel-unknown { color: #6b6b6b; }
+#ticket-apple.channel-android { color: #1254c4; }
+#ticket-apple.channel-established { color: #0d7a32; }
+#ticket-apple.channel-raw { font-size: 0.6em; font-weight: 400; }
 .ticket-info .opt-in { color: #0d7a32; font-weight: 700; }
 .ticket-info .opt-out { color: var(--primary); font-weight: 700; }
 .ticket-info .opt-unknown { color: #6b6b6b; font-weight: 700; }
