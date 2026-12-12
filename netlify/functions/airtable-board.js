@@ -161,7 +161,8 @@ function displayRow(fields) {
     price: moneyText(priceRaw),
     discount: percentText(fieldValue(fields, "discount")),
     extended: moneyText(fieldValue(fields, "extendedcost")),
-    pickup: plainText(fieldValue(fields, "pickuppref"), 80)
+    pickup: plainText(fieldValue(fields, "pickuppref"), 80),
+    payment: plainText(fieldValue(fields, "payment"), 80)
   };
 }
 

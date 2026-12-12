@@ -65,7 +65,7 @@
       if (!row || typeof row !== "object") return;
       var line = document.createElement("tr");
       var extended = text(row.extended);
-      cell(line, text(row.quantity));
+      cell(line, text(row.quantity), "qty");
       cell(line, text(row.size));
       cell(line, text(row.item));
       cell(line, text(row.butter));
@@ -73,6 +73,7 @@
       cell(line, text(row.discount));
       cell(line, dollars(extended), "net");
       cell(line, text(row.pickup));
+      cell(line, text(row.payment));
       orderRows.appendChild(line);
       if (row.kind === "seat" && text(row.item)) seats.push(text(row.item));
       if (/^-?\d+\.\d{2}$/.test(extended)) totalCents += Math.round(Number(extended) * 100);

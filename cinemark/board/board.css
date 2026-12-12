@@ -186,13 +186,17 @@ body.board-page {
   font-size: 14px;
 }
 
-.food-table col.qty { width: 96px; }
+.food-table col.qty { width: 84px; }
 .food-table col.size { width: 64px; }
-.food-table col.butter { width: 76px; }
+.food-table col.item { width: 108px; }
+.food-table col.butter { width: 72px; }
 .food-table col.price { width: 72px; }
-.food-table col.discount { width: 92px; }
-.food-table col.due { width: 88px; }
-.food-table col.pickup { width: 112px; }
+.food-table col.discount { width: 84px; }
+.food-table col.due { width: 84px; }
+.food-table col.pickup { width: 100px; }
+.food-table col.payment { width: 100px; }
+.food-table th.qty,
+.food-table td.qty { text-align: center; }
 
 .food-table th,
 .food-table td {
