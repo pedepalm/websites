@@ -10,6 +10,7 @@ const LOGINS = {
 const POLICIES = {
   "/cinemark": { login: "demo", mode: "switch" },
   "/webhooks": { login: "site", mode: "always" },
+  // exact: /tiny/<code> is a public redirect and must not show this login.
   "/tiny": { login: "site", mode: "always", exact: true }
 };
 

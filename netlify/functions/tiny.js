@@ -1,4 +1,6 @@
-/* Personal short links. Create, list, and delete require the site login. A public GET with ?code= redirects. */
+/* Personal short links. Create, list, and delete require the site login.
+   Browser visits to /tiny/<code> are redirected by the tiny-redirect edge function.
+   A direct GET with ?code= still redirects. */
 const { siteLoggedIn } = require("../lib/login.js");
 
 const CODE = /^[a-z]{3,32}$/;
