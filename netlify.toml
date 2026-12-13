@@ -18,6 +18,14 @@
   function = "login-gate"
   path = "/webhooks/*"
 
+[[edge_functions]]
+  function = "login-gate"
+  path = "/tiny"
+
+[[edge_functions]]
+  function = "login-gate"
+  path = "/tiny/"
+
 [[redirects]]
   from = "/cinemark/demo-login"
   to = "/.netlify/functions/demo-login"
@@ -52,6 +60,12 @@
   to = "/.netlify/functions/tasks"
   status = 200
   force = true
+
+# Short links. /tiny stays the admin page. A code such as /tiny/abc is public.
+[[redirects]]
+  from = "/tiny/:code"
+  to = "/.netlify/functions/tiny?code=:code"
+  status = 200
 
 # Apple Messages for Business test entry. The business ID is a public Message Us identifier.
 [[redirects]]

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiny URL</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", sans-serif; color: #1a1a1a; background: #f6f6f6; }
+    main { max-width: 760px; margin: 32px auto; padding: 24px; background: #fff; border: 1px solid #e4e4e4; border-radius: 12px; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 0; color: #3d3d3d; line-height: 1.45; }
+    form, .search { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #c8c8c8; border-radius: 8px; font: inherit; font-weight: 400; }
+    button { align-self: flex-start; padding: 10px 16px; border: 0; border-radius: 8px; background: #1a1a1a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button.ghost { padding: 6px 10px; background: transparent; color: #1a1a1a; border: 1px solid #c8c8c8; }
+    .error { color: #9b1c1c; font-weight: 500; }
+    .list { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e4e4e4; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { padding: 8px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid #eee; font-weight: 400; }
+    th { font-size: 14px; font-weight: 600; }
+    code, a { overflow-wrap: anywhere; }
+    td:last-child, th:last-child { text-align: right; }
+    .empty { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tiny URL</h1>
+    <p>Choose a short code of 3 or more lowercase letters. A web address is saved as https unless you type a scheme.</p>
+    <form id="create-form">
+      <label>Short code
+        <input id="code" name="code" autocomplete="off" placeholder="abc" required>
+      </label>
+      <label>Long URL
+        <input id="url" name="url" autocomplete="off" placeholder="www.cisco.com/some/page" required>
+      </label>
+      <button type="submit">Create link</button>
+      <p id="form-error" class="error" hidden></p>
+    </form>
+    <div class="list">
+      <div class="search">
+        <label>Search
+          <input id="search" placeholder="cisco" autocomplete="off">
+        </label>
+      </div>
+      <p id="empty" class="empty" hidden>No short links.</p>
+      <table id="links">
+        <thead>
+          <tr><th>Short link</th><th>Destination</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const form = document.querySelector("#create-form");
+    const codeInput = document.querySelector("#code");
+    const urlInput = document.querySelector("#url");
+    const formError = document.querySelector("#form-error");
+    const searchInput = document.querySelector("#search");
+    const table = document.querySelector("#links");
+    const tbody = table.querySelector("tbody");
+    const empty = document.querySelector("#empty");
+    let links = [];
+
+    function showError(message) {
+      formError.textContent = message;
+      formError.hidden = !message;
+    }
+
+    function destinationHref(value) {
+      try {
+        const url = new URL(value);
+        if (url.protocol === "http:" || url.protocol === "https:") return url.href;
+      } catch (error) {
+        return "";
+      }
+      return "";
+    }
+
+    function render() {
+      const needle = searchInput.value.trim().toLowerCase();
+      const visible = needle
+        ? links.filter((link) => `${link.code} ${link.url}`.toLowerCase().includes(needle))
+        : links;
+      tbody.replaceChildren();
+      visible.forEach((link) => {
+        const row = document.createElement("tr");
+        const shortCell = document.createElement("td");
+        const short = document.createElement("code");
+        short.textContent = `pedepalm.com/tiny/${link.code}`;
+        shortCell.append(short);
+        const destCell = document.createElement("td");
+        const href = destinationHref(link.url);
+        if (href) {
+          const anchor = document.createElement("a");
+          anchor.href = href;
+          anchor.textContent = link.url;
+          destCell.append(anchor);
+        } else {
+          destCell.textContent = link.url;
+        }
+        const actionCell = document.createElement("td");
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "ghost";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", () => removeLink(link.code));
+        actionCell.append(remove);
+        row.append(shortCell, destCell, actionCell);
+        tbody.append(row);
+      });
+      const noRows = visible.length === 0;
+      empty.hidden = !noRows;
+      table.hidden = noRows;
+      empty.textContent = links.length === 0 ? "No short links." : "No matching links.";
+    }
+
+    async function load() {
+      const response = await fetch("/.netlify/functions/tiny", { headers: { Accept: "application/json" } });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        showError("Log in to manage short links.");
+        return;
+      }
+      if (!response.ok) {
+        showError(data.error || "Short links are not available.");
+        return;
+      }
+      links = Array.isArray(data.links) ? data.links : [];
+      render();
+    }
+
+    async function removeLink(code) {
+      showError("");
+      const response = await fetch("/.netlify/functions/tiny", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ code })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        showError(data.error || "That short link was not deleted.");
+        return;
+      }
+      links = links.filter((link) => link.code !== code);
+      render();
+    }
+
+    codeInput.addEventListener("input", () => showError(""));
+    urlInput.addEventListener("input", () => showError(""));
+    searchInput.addEventListener("input", render);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showError("");
+      const response = await fetch("/.netlify/functions/tiny", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ code: codeInput.value, url: urlInput.value })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        showError(data.error || "That short link was not created.");
+        return;
+      }
+      links.push({ code: data.code, url: data.url });
+      links.sort((left, right) => left.code.localeCompare(right.code));
+      codeInput.value = "";
+      urlInput.value = "";
+      render();
+    });
+
+    load();
+  </script>
+</body>
+</html>

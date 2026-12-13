@@ -172,4 +172,29 @@ function createLoginHandler(options) {
   };
 }
 
-module.exports = { createLoginHandler };
+const SITE_LOGIN = {
+  label: "Login",
+  userEnv: "LOGIN_USER",
+  passwordEnv: "LOGIN_PASSWORD",
+  cookie: "site_login",
+  cookiePath: "/",
+  store: "site-login",
+  flag: ""
+};
+
+async function siteLoggedIn(event) {
+  const password = cleanSecret(process.env[SITE_LOGIN.passwordEnv]);
+  if (!password) return false;
+  const presented = cookieValue(event, SITE_LOGIN.cookie);
+  if (!/^[a-f0-9]{64}$/.test(presented)) return false;
+  const store = blobStore(event, SITE_LOGIN.store);
+  if (!store) return false;
+  try {
+    const stamp = await store.get(`session:${presented}`);
+    return typeof stamp === "string" && stamp.length === 64 && sameText(stamp, passwordStamp(password));
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { createLoginHandler, siteLoggedIn, SITE_LOGIN };

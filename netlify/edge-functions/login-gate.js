@@ -9,7 +9,8 @@ const LOGINS = {
 // mode "switch": only while the demo Login Required switch is on. mode "always": no matter what.
 const POLICIES = {
   "/cinemark": { login: "demo", mode: "switch" },
-  "/webhooks": { login: "site", mode: "always" }
+  "/webhooks": { login: "site", mode: "always" },
+  "/tiny": { login: "site", mode: "always", exact: true }
 };
 
 const OPEN_PATHS = new Set([
@@ -20,7 +21,12 @@ const OPEN_PATHS = new Set([
 ]);
 
 function policyFor(pathname) {
+  const path = pathname.replace(/\/+$/, "") || "/";
   for (const [prefix, policy] of Object.entries(POLICIES)) {
+    if (policy.exact) {
+      if (path === prefix) return policy;
+      continue;
+    }
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return policy;
   }
   return null;
