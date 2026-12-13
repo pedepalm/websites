@@ -3,42 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Webhook Catcher</title>
+  <title>Pete's Webhook Catcher</title>
   <style>
     :root { --line: #e3e5e8; --muted: #6b7280; --bg: #f6f7f9; --error: #c62828; --warn: #b26a00; --ok: #2e7d32; --info: #1d5fbf; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1a1a; background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--line); }
-    header h1 { margin: 0 12px 0 0; font-size: 18px; }
-    .url { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 280px; }
-    .url code { padding: 6px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
     button:hover { background: var(--bg); }
-    button.danger { color: var(--error); }
     button:disabled { opacity: 0.5; cursor: default; }
-    .field { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
-    .field select, .field input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-weight: 400; }
-    .field input { width: 180px; font-family: ui-monospace, Consolas, monospace; }
-    #name-error { flex-basis: 100%; margin: 0; color: var(--error); font-size: 13px; }
-    #status { font-size: 13px; color: var(--muted); }
+
+    header { position: relative; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 8px 12px; background: #111; color: #b5b5b5; border-bottom: 1px solid #000; }
+    header h1 { flex-shrink: 0; margin: 0 4px 0 0; font-size: 16px; color: #d0d0d0; white-space: nowrap; }
+    header button, header select, header input, header code { background: #262626; color: #d0d0d0; border: 1px solid #3a3a3a; }
+    header button { flex-shrink: 0; padding: 5px 10px; white-space: nowrap; }
+    header button:hover { background: #333; }
+    header button.danger { color: #ff8a80; border-color: #5a2a2a; }
+    header button.danger:hover { background: #3a1f1f; }
+    header input::placeholder { color: #777; }
+    .url { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+    .url code { min-width: 0; padding: 5px 8px; border-radius: 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .field { display: flex; flex-shrink: 0; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .field select, .field input { padding: 5px 6px; border-radius: 6px; font: inherit; font-weight: 400; }
+    .field select { max-width: 170px; }
+    .field input { width: 140px; font-family: ui-monospace, Consolas, monospace; }
+    #name-error { position: absolute; top: 100%; left: 12px; z-index: 10; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; border: 1px solid #5a2a2a; border-top: 0; border-radius: 0 0 6px 6px; background: #2a1414; color: #ff8a80; font-size: 13px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); }
+    #name-error[hidden] { display: none; }
+    #status { flex: 0 1 auto; min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #9a9a9a; }
+    @media (max-width: 899px) {
+      header { flex-wrap: wrap; }
+      .url { flex-basis: 260px; }
+    }
+
     main { flex: 1; display: flex; min-height: 0; }
-    #side { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 1px solid var(--line); }
+    #side { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; background: #f1f2f4; border-right: 2px solid #c9ced6; }
+    #inbox-head { padding: 10px 14px; border-bottom: 2px solid #c9ced6; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #374151; }
+    #inbox-head span { font-weight: 400; color: var(--muted); }
+    #inbox-head .match-count { margin-top: 3px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+    #search-box { padding: 8px 10px; border-bottom: 1px solid #d7dbe1; }
+    #search { width: 100%; padding: 6px 8px; border: 1px solid #b9c0ca; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; }
+    #list mark { background: #ffe58a; color: inherit; border-radius: 2px; }
+    .trash { display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 4px; border-color: transparent; background: transparent; color: #4b5563; line-height: 0; }
+    .trash:hover { background: #fff; border-color: #b9c0ca; color: var(--error); }
     #new-note { margin: 6px 10px; border: 0; border-radius: 999px; background: var(--info); color: #fff; font-weight: 600; }
     #new-note:hover { background: #164c99; }
     #list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-    #list li { padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
-    #list li:hover { background: var(--bg); }
-    #list li.selected { background: #e8f0fe; }
+    #list li { padding: 10px 14px; border-bottom: 1px solid #d7dbe1; border-left: 4px solid transparent; cursor: pointer; font-size: 13px; background: #e8eef6; }
+    #list li.alt { background: #fff; }
+    #list li:hover { background: #d9e3f0; }
+    #list li.selected { background: #c5d7ef; border-left-color: #1f3b63; }
     .row1 { display: flex; align-items: center; gap: 8px; }
-    .method { font-weight: 700; font-size: 12px; }
+    .time { font-variant-numeric: tabular-nums; }
+    .method { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; min-width: 52px; text-align: center; color: #fff; background: #6b7280; }
+    .m-get { background: #2e7d32; }
+    .m-post { background: #1d5fbf; }
+    .m-put { background: #c77700; }
+    .m-patch { background: #6a3fb5; }
+    .m-delete { background: #c62828; }
+    .m-head, .m-options { background: #00796b; }
+    .m-other { background: #6b7280; }
     .dot { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
     .dot.error { background: var(--error); } .dot.warn { background: var(--warn); } .dot.ok { background: var(--ok); }
     .row2 { color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
     #detail { flex: 1; overflow-y: auto; padding: 18px 22px; }
-    #detail h2 { font-size: 15px; margin: 22px 0 8px; }
-    #detail > :first-child { margin-top: 0; }
     .empty { color: var(--muted); }
     .gone { padding: 8px 12px; margin-bottom: 14px; border-radius: 6px; background: #fff4e5; color: var(--warn); font-size: 14px; }
+    details.section { margin-bottom: 16px; background: #fff; border: 1px solid #b9c0ca; border-radius: 8px; overflow: hidden; }
+    details.section > summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #e4e8ee; font-size: 15px; font-weight: 700; color: #1f2937; cursor: pointer; list-style: none; user-select: none; }
+    details.section[open] > summary { border-bottom: 2px solid #b9c0ca; }
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::before { content: "\25B6"; font-size: 10px; color: #4b5563; transition: transform 0.15s; }
+    details[open] > summary::before { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } }
+    details.section > summary .title { flex: 1; }
+    details.section > summary .count { font-size: 13px; font-weight: 400; color: var(--muted); }
+    details.section > summary button { font-size: 13px; font-weight: 400; }
+    .section-body { padding: 12px 14px; }
+    .body-stats { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .body-stats span { font-weight: 600; color: #1f2937; cursor: help; }
+    details.more { margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; }
+    details.more > summary { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bg); font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; list-style: none; user-select: none; }
+    details.more[open] > summary { border-bottom: 1px solid var(--line); }
+    details.more > table { border: 0; }
+    .notsent { color: #9ca3af; font-style: italic; font-weight: 400; }
     .check { padding: 8px 12px; margin-bottom: 6px; border-radius: 6px; border-left: 4px solid; background: #fff; font-size: 14px; }
     .check strong { display: block; }
     .check.error { border-color: var(--error); } .check.error strong { color: var(--error); }
@@ -49,16 +96,25 @@
     table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
     td { padding: 5px 10px; border: 1px solid var(--line); vertical-align: top; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
     td:first-child { width: 230px; font-weight: 600; color: #374151; }
-    .bodyhead { display: flex; align-items: center; gap: 10px; }
-    .bodyhead h2 { flex: 1; }
     .truncated { padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; background: #fff4e5; color: var(--warn); font-size: 14px; font-weight: 600; }
     pre.body { margin: 0; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
     .meta { color: var(--muted); font-size: 13px; }
+    .has-note { color: var(--muted); font-size: 13px; }
+    .notes { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 10px 14px; background: #fff; border: 1px solid #b9c0ca; border-radius: 8px; font-size: 14px; }
+    .notes .pencil { padding: 0 6px; border-color: transparent; background: transparent; color: var(--muted); font-size: 15px; line-height: 1.4; }
+    .notes .pencil:hover { background: var(--bg); color: #1f2937; }
+    .note-text { flex: 1; margin: 0; padding-top: 1px; white-space: pre-wrap; word-break: break-word; cursor: pointer; }
+    .note-text.placeholder { color: var(--muted); font-style: italic; }
+    .note-edit { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .note-edit textarea { width: 100%; padding: 6px 8px; border: 1px solid #b9c0ca; border-radius: 6px; font: inherit; font-size: 14px; resize: vertical; }
+    .note-actions { display: flex; align-items: center; gap: 8px; }
+    .note-status { font-size: 13px; color: var(--muted); }
+    .note-status.error { color: var(--error); }
   </style>
 </head>
 <body>
   <header>
-    <h1>Webhook Catcher</h1>
+    <h1>Pete's Webhook Catcher</h1>
     <label class="field">Slot <select id="slot"></select></label>
     <form id="name-form" class="field">
       <label class="field">Name <input id="name" maxlength="40" placeholder="unnamed" autocomplete="off" spellcheck="false"></label>
@@ -75,6 +131,8 @@
   </header>
   <main>
     <div id="side">
+      <div id="inbox-head">INBOX (0/50) <span>Newest First</span></div>
+      <div id="search-box"><input id="search" type="search" placeholder="Search requests…" aria-label="Search requests" autocomplete="off" spellcheck="false"></div>
       <button type="button" id="new-note" hidden></button>
       <ul id="list"></ul>
     </div>
@@ -86,12 +144,18 @@
     const POLL_MS = 3000;
     const MAX_BODY_KB = 512;
     const SLOT_COUNT = 10;
+    const KEEP = 50;
+    const COMMON_HEADERS = ["content-type", "content-length", "host", "user-agent", "authorization", "accept"];
     const NAME_PATTERN = /^[a-z0-9-]{1,40}$/;
+    const NOTE_MAX = 2000;
     const list = document.querySelector("#list");
     const newNote = document.querySelector("#new-note");
     const slotSelect = document.querySelector("#slot");
     const nameInput = document.querySelector("#name");
     const nameError = document.querySelector("#name-error");
+    const searchInput = document.querySelector("#search");
+    const searchCache = new WeakMap();
+    const deletedIds = new Set();
 
     let slots = Array(SLOT_COUNT).fill("");
     let slot = Math.min(SLOT_COUNT, Math.max(1, Number(localStorage.getItem("webhookSlot")) || 1));
@@ -102,6 +166,8 @@
     let selected = null;
     let paused = false;
     let timer = 0;
+    let editingNote = null;
+    let query = "";
 
     function hookUrl() {
       const name = slots[slot - 1];
@@ -123,7 +189,9 @@
       slotSelect.value = String(slot);
       if (!nameDirty) nameInput.value = slots[slot - 1];
       const url = hookUrl();
-      document.querySelector("#hook-url").textContent = url || "Name this slot to get a URL. Unnamed slots accept nothing.";
+      const hookCode = document.querySelector("#hook-url");
+      hookCode.textContent = url || "Name this slot to get a URL. Unnamed slots accept nothing.";
+      hookCode.title = hookCode.textContent;
       document.querySelector("#copy-url").disabled = !url;
     }
 
@@ -135,6 +203,8 @@
       pending = [];
       selected = null;
       nameDirty = false;
+      searchInput.value = "";
+      query = "";
       showNameError("");
       renderSlots();
       render();
@@ -197,12 +267,92 @@
     list.addEventListener("scroll", () => {
       if (atTop() && pending.length) revealPending();
     });
+    searchInput.addEventListener("input", () => {
+      query = searchInput.value.trim().toLowerCase();
+      renderList();
+    });
+
+    function searchText(item) {
+      let text = searchCache.get(item);
+      if (text == null) {
+        const parts = [item.method, item.path, formatTime(item.receivedAt)];
+        for (const [key, value] of Object.entries(item.query || {})) parts.push(key, value);
+        for (const [key, value] of Object.entries(item.headers || {})) parts.push(key, value);
+        if (item.encoding === "text" && item.body) parts.push(item.body);
+        text = parts.map((part) => String(part ?? "")).join("\n").toLowerCase();
+        searchCache.set(item, text);
+      }
+      return text;
+    }
+
+    function matches(item) {
+      if (!query) return true;
+      return searchText(item).includes(query) || String(item.note || "").toLowerCase().includes(query);
+    }
+
+    function highlighted(text) {
+      const node = el("div", "row2");
+      const lower = text.toLowerCase();
+      const at = query && lower.length === text.length ? lower.indexOf(query) : -1;
+      if (at < 0) {
+        node.textContent = text;
+      } else {
+        node.append(text.slice(0, at), el("mark", "", text.slice(at, at + query.length)), text.slice(at + query.length));
+      }
+      return node;
+    }
+
+    function trashIcon() {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("width", "14");
+      svg.setAttribute("height", "14");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("fill", "currentColor");
+      path.setAttribute("d", "M6 1.5h4a.5.5 0 0 1 .5.5v1H14a.5.5 0 0 1 0 1h-.6l-.8 9.6A1.5 1.5 0 0 1 11.1 15H4.9a1.5 1.5 0 0 1-1.5-1.4L2.6 4H2a.5.5 0 0 1 0-1h3.5V2a.5.5 0 0 1 .5-.5Zm.5 1.5h3v-.5h-3V3ZM3.6 4l.8 9.5a.5.5 0 0 0 .5.5h6.2a.5.5 0 0 0 .5-.5l.8-9.5H3.6Zm2.9 2a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0v-5a.5.5 0 0 1 .5-.5Zm3 0a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0v-5a.5.5 0 0 1 .5-.5Z");
+      svg.append(path);
+      return svg;
+    }
+
+    async function deleteItem(item, button) {
+      const started = generation;
+      button.disabled = true;
+      setStatus("Deleting…");
+      try {
+        const response = await fetch(`${API}?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+        if (response.status === 401) return loginExpired();
+        const data = await response.json().catch(() => ({}));
+        if (started !== generation) return;
+        if (!response.ok && response.status !== 410) throw new Error(data.error || "Could not delete the request.");
+        deletedIds.add(item.id);
+        if (selected && selected.id === item.id) {
+          const visible = items.filter(matches);
+          const index = visible.findIndex((entry) => entry.id === item.id);
+          selected = (index >= 0 && (visible[index + 1] || visible[index - 1])) || null;
+        }
+        items = items.filter((entry) => entry.id !== item.id);
+        pending = pending.filter((entry) => entry.id !== item.id);
+        render();
+        setStatus(response.ok ? `Deleted · ${items.length + pending.length}` : (data.error || "Already gone"));
+      } catch (error) {
+        button.disabled = false;
+        setStatus(error.message || "Could not delete the request.");
+      }
+    }
 
     function el(tag, className, text) {
       const node = document.createElement(tag);
       if (className) node.className = className;
       if (text != null) node.textContent = text;
       return node;
+    }
+
+    function methodBadge(method) {
+      const key = String(method || "").toLowerCase().replace(/[^a-z]/g, "");
+      const known = ["get", "post", "put", "patch", "delete", "head", "options"];
+      return el("span", `method m-${known.includes(key) ? key : "other"}`, method);
     }
 
     function setStatus(text) {
@@ -237,6 +387,16 @@
       if (bytes < 1024) return `${bytes} B`;
       if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
       return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+
+    const TIME_PARTS = { hour: "numeric", minute: "2-digit", second: "2-digit", fractionalSecondDigits: 3 };
+
+    function formatTime(iso) {
+      return new Date(iso).toLocaleTimeString([], TIME_PARTS);
+    }
+
+    function formatDateTime(iso) {
+      return new Date(iso).toLocaleString([], { year: "numeric", month: "numeric", day: "numeric", ...TIME_PARTS });
     }
 
     function parseJson(text) {
@@ -324,22 +484,47 @@
     function renderList() {
       const scrollTop = list.scrollTop;
       list.replaceChildren();
-      for (const item of items) {
-        const li = el("li", selected && item.id === selected.id ? "selected" : "");
+      const visible = items.filter(matches);
+      visible.forEach((item, index) => {
+        const isSelected = Boolean(selected && item.id === selected.id);
+        const li = el("li", [index % 2 ? "alt" : "", isSelected ? "selected" : ""].filter(Boolean).join(" "));
         const row1 = el("div", "row1");
-        row1.append(el("span", "", new Date(item.receivedAt).toLocaleTimeString()), el("span", "method", item.method));
+        row1.append(el("span", "time", formatTime(item.receivedAt)), methodBadge(item.method));
+        if (item.note) {
+          const marker = el("span", "has-note", "\u270E");
+          marker.title = "Has a note";
+          row1.append(marker);
+        }
         const level = worstLevel(runChecks(item));
         const dot = el("span", `dot ${level}`);
         dot.title = level === "ok" ? "No problems found" : "A check failed";
         row1.append(dot);
-        li.append(row1, el("div", "row2", preview(item)));
+        if (isSelected) {
+          const trash = el("button", "trash");
+          trash.type = "button";
+          trash.title = "Delete";
+          trash.setAttribute("aria-label", "Delete this request");
+          trash.append(trashIcon());
+          trash.addEventListener("click", (event) => {
+            event.stopPropagation();
+            deleteItem(item, trash);
+          });
+          row1.append(trash);
+        }
+        li.append(row1, highlighted(preview(item)));
         li.addEventListener("click", () => {
           selected = item;
           render();
         });
         list.append(li);
-      }
+      });
       list.scrollTop = scrollTop;
+      const head = document.querySelector("#inbox-head");
+      head.replaceChildren(`INBOX (${items.length + pending.length}/${KEEP}) `, el("span", "", "Newest First"));
+      if (query) {
+        const count = visible.length;
+        head.append(el("div", "match-count", count ? `${count} ${count === 1 ? "match" : "matches"}` : "No matches"));
+      }
       newNote.hidden = !pending.length;
       newNote.textContent = `${pending.length} new`;
     }
@@ -348,15 +533,95 @@
       const tbl = el("table");
       for (const [key, value] of entries) {
         const tr = el("tr");
-        tr.append(el("td", "", key), el("td", "", String(value)));
+        const cell = el("td");
+        if (value instanceof Node) cell.append(value);
+        else cell.textContent = String(value);
+        tr.append(el("td", "", key), cell);
         tbl.append(tr);
       }
       return tbl;
     }
 
+    function sectionOpen(key) {
+      return localStorage.getItem(`webhookSection:${key}`) !== "closed";
+    }
+
+    function section(key, title, className = "section") {
+      const box = el("details", className);
+      box.open = sectionOpen(key);
+      box.addEventListener("toggle", () => {
+        localStorage.setItem(`webhookSection:${key}`, box.open ? "open" : "closed");
+      });
+      const summary = el("summary");
+      summary.append(el("span", "title", title));
+      box.append(summary);
+      return { box, summary };
+    }
+
+    function addSection(parent, key, title, ...content) {
+      const { box, summary } = section(key, title);
+      const inner = el("div", "section-body");
+      inner.append(...content);
+      box.append(inner);
+      parent.append(box);
+      return summary;
+    }
+
+    function headerTables(headers) {
+      const entries = Object.entries(headers || {}).map(([key, value]) => [key.toLowerCase(), value]);
+      const values = new Map(entries);
+      const signatures = entries.filter(([key]) => key.includes("signature") && !COMMON_HEADERS.includes(key)).sort(([a], [b]) => a.localeCompare(b));
+      const shown = COMMON_HEADERS.map((key) => [key, values.has(key) ? values.get(key) : el("span", "notsent", "(not sent)")]).concat(signatures);
+      const shownKeys = new Set(shown.map(([key]) => key));
+      const rest = entries.filter(([key]) => !shownKeys.has(key)).sort(([a], [b]) => a.localeCompare(b));
+
+      const nodes = [table(shown)];
+      if (rest.length) {
+        const { box } = section("headers-all", `Show all headers (${rest.length} more)`, "more");
+        box.append(table(rest));
+        nodes.push(box);
+      }
+      return nodes;
+    }
+
+    function jsonValueChars(value) {
+      if (value === null) return 4;
+      if (Array.isArray(value)) return value.reduce((sum, v) => sum + jsonValueChars(v), 0);
+      if (typeof value === "object") return Object.values(value).reduce((sum, v) => sum + jsonValueChars(v), 0);
+      if (typeof value === "string") return [...value].length;
+      return String(value).length;
+    }
+
+    function bodyStats(item) {
+      if (item.encoding !== "text" || !item.body) return null;
+      const line = el("div", "body-stats", "Characters: ");
+      const stat = (count, tip) => {
+        const node = el("span", "", count.toLocaleString());
+        node.title = tip;
+        return node;
+      };
+      const total = [...item.body].length;
+      const parsed = item.truncated ? { ok: false } : parseJson(item.body);
+      if (parsed.ok) {
+        line.append(
+          stat(total, "Every character of the body as received, including braces, quotes, commas and spaces"),
+          " total JSON · ",
+          stat(jsonValueChars(parsed.value), "Characters in the values only, without keys, quotes or JSON punctuation"),
+          " values only"
+        );
+      } else if (item.truncated) {
+        line.append(stat(total, "Characters in the saved portion of the body; the rest was cut off"), " total (saved portion only)");
+      } else {
+        line.append(stat(total, "Every character of the body as received"), " total");
+      }
+      return line;
+    }
+
     function renderDetail() {
       const detail = document.querySelector("#detail");
       const item = selected;
+      if (editingNote && item && item.id === editingNote) return;
+      editingNote = null;
       detail.replaceChildren();
       if (!item) {
         const message = slots[slot - 1]
@@ -371,56 +636,157 @@
         detail.append(el("div", "gone", "This request is no longer stored (it was cleared or pushed out by newer requests). It stays here until you pick another one."));
       }
 
-      detail.append(el("h2", "", "Checks"));
-      for (const check of runChecks(item)) {
+      const checks = runChecks(item).map((check) => {
         const box = el("div", `check ${check.level}`);
         box.append(el("strong", "", check.title));
         if (check.detail) box.append(el("span", "", check.detail));
         if (check.snippet) box.append(el("pre", "", check.snippet));
-        detail.append(box);
-      }
+        return box;
+      });
+      addSection(detail, "checks", "Checks", ...checks);
+      detail.append(notesArea(item));
 
-      detail.append(el("h2", "", "Request"));
-      detail.append(table([
-        ["Received", new Date(item.receivedAt).toLocaleString()],
-        ["Method", item.method],
+      addSection(detail, "request", "Request", table([
+        ["Received", formatDateTime(item.receivedAt)],
+        ["Method", methodBadge(item.method)],
         ["Path", item.path],
         ["Size", formatSize(item.size)],
         ["Sender IP", item.ip || ""]
       ]));
 
       const query = Object.entries(item.query || {});
-      if (query.length) {
-        detail.append(el("h2", "", "Query string"));
-        detail.append(table(query));
-      }
+      if (query.length) addSection(detail, "query", "Query string", table(query));
 
-      detail.append(el("h2", "", "Headers"));
-      detail.append(table(Object.entries(item.headers || {}).sort(([a], [b]) => a.localeCompare(b))));
+      const headerCount = Object.keys(item.headers || {}).length;
+      const headersSummary = addSection(detail, "headers", "Headers", ...headerTables(item.headers));
+      headersSummary.append(el("span", "count", `${headerCount} total`));
 
-      const head = el("div", "bodyhead");
-      head.append(el("h2", "", "Body"));
-      const copyButton = el("button", "", "Copy body");
-      copyButton.type = "button";
-      copyButton.id = "copy-body";
-      copyButton.addEventListener("click", () => copy(item.body, "#copy-body"));
-      head.append(copyButton);
-      detail.append(head);
-
+      const bodyContent = [];
       if (!item.size) {
-        detail.append(el("p", "empty", "No body."));
-        return;
+        bodyContent.push(el("p", "empty", "No body."));
+      } else {
+        if (item.truncated) {
+          bodyContent.push(el("div", "truncated", `Body truncated: the request body was ${formatSize(item.size)}, but only the first ${MAX_BODY_KB} KB was saved. The text below is cut off.`));
+        }
+        let shown = item.body;
+        if (!item.truncated && item.encoding === "text" && looksLikeJson(item.body)) {
+          const parsed = parseJson(item.body);
+          if (parsed.ok) shown = JSON.stringify(parsed.value, null, 2);
+        }
+        const stats = bodyStats(item);
+        if (stats) bodyContent.push(stats);
+        bodyContent.push(el("pre", "body", shown));
+        if (shown !== item.body) bodyContent.push(el("p", "meta", "Pretty-printed. Copy body copies the raw text exactly as received."));
       }
-      if (item.truncated) {
-        detail.append(el("div", "truncated", `Body truncated: the request body was ${formatSize(item.size)}, but only the first ${MAX_BODY_KB} KB was saved. The text below is cut off.`));
+      const bodySummary = addSection(detail, "body", "Body", ...bodyContent);
+      if (item.size) {
+        const copyButton = el("button", "", "Copy body");
+        copyButton.type = "button";
+        copyButton.id = "copy-body";
+        copyButton.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          copy(item.body, "#copy-body");
+        });
+        bodySummary.append(copyButton);
       }
-      let shown = item.body;
-      if (!item.truncated && item.encoding === "text" && looksLikeJson(item.body)) {
-        const parsed = parseJson(item.body);
-        if (parsed.ok) shown = JSON.stringify(parsed.value, null, 2);
+    }
+
+    function notesArea(item) {
+      const box = el("div", "notes");
+      const pencil = el("button", "pencil", "\u270E");
+      pencil.type = "button";
+      pencil.setAttribute("aria-label", "Edit note");
+      pencil.title = "Edit note";
+      const text = el("p", item.note ? "note-text" : "note-text placeholder", item.note || "Add a note");
+      const status = el("span", "note-status");
+
+      function showText() {
+        editingNote = null;
+        box.replaceChildren(pencil, text, status);
       }
-      detail.append(el("pre", "body", shown));
-      if (shown !== item.body) detail.append(el("p", "meta", "Pretty-printed. Copy body copies the raw text exactly as received."));
+
+      function startEdit() {
+        editingNote = item.id;
+        status.textContent = "";
+        status.className = "note-status";
+        const form = el("div", "note-edit");
+        const area = el("textarea");
+        area.rows = 4;
+        area.maxLength = NOTE_MAX;
+        area.value = item.note || "";
+        area.setAttribute("aria-label", "Note");
+        const save = el("button", "", "Save");
+        save.type = "button";
+        const cancel = el("button", "", "Cancel");
+        cancel.type = "button";
+        const actions = el("div", "note-actions");
+        actions.append(save, cancel, status);
+        form.append(area, actions);
+        box.replaceChildren(form);
+
+        async function submit() {
+          save.disabled = true;
+          cancel.disabled = true;
+          status.className = "note-status";
+          status.textContent = "Saving…";
+          try {
+            const response = await fetch(API, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: item.id, note: area.value })
+            });
+            if (response.status === 401) {
+              loginExpired();
+              throw new Error("Login expired. Reload the page to log in again.");
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "Could not save the note.");
+            setNote(item.id, data.note);
+            editingNote = null;
+            renderList();
+            if (selected && selected.id === item.id) {
+              renderDetail();
+              const fresh = document.querySelector("#detail .note-status");
+              if (fresh) {
+                fresh.textContent = "Saved";
+                setTimeout(() => { fresh.textContent = ""; }, 1500);
+              }
+            }
+          } catch (error) {
+            save.disabled = false;
+            cancel.disabled = false;
+            status.className = "note-status error";
+            status.textContent = error.message || "Could not save the note.";
+          }
+        }
+
+        save.addEventListener("click", submit);
+        cancel.addEventListener("click", showText);
+        area.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && event.ctrlKey) {
+            event.preventDefault();
+            if (!save.disabled) submit();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            showText();
+          }
+        });
+        area.focus();
+      }
+
+      pencil.addEventListener("click", startEdit);
+      text.addEventListener("click", startEdit);
+      showText();
+      return box;
+    }
+
+    function setNote(id, note) {
+      for (const entry of [...items, ...pending, selected]) {
+        if (!entry || entry.id !== id) continue;
+        if (note) entry.note = note;
+        else delete entry.note;
+      }
     }
 
     function render() {
@@ -450,7 +816,7 @@
         }
         const current = new Set(data.keys);
         const known = new Set([...items, ...pending].map((item) => item.id));
-        const fresh = data.items.filter((item) => !known.has(item.id)).sort((a, b) => (a.id < b.id ? 1 : -1));
+        const fresh = data.items.filter((item) => !known.has(item.id) && !deletedIds.has(item.id)).sort((a, b) => (a.id < b.id ? 1 : -1));
 
         const before = [...items, ...pending].map((item) => item.id).join();
         items = items.filter((item) => current.has(item.id));
@@ -463,9 +829,10 @@
             pending = [...fresh, ...pending];
           }
         }
-        if (!selected && items.length) selected = items[0];
-        if ([...items, ...pending].map((item) => item.id).join() !== before) render();
-        setStatus(`Listening · ${items.length + pending.length} stored`);
+        const picked = !selected && items.some(matches);
+        if (picked) selected = items.find(matches);
+        if (picked || [...items, ...pending].map((item) => item.id).join() !== before) render();
+        setStatus(`Listening · ${items.length + pending.length}`);
       } catch {
         if (started !== generation) return;
         setStatus("Connection problem, retrying");

@@ -6,6 +6,8 @@ const STORE = "webhooks";
 const SLOTS_KEY = "slots";
 const SLOT_COUNT = 10;
 const NAME_PATTERN = /^[a-z0-9-]{1,40}$/;
+const ID_PATTERN = /^slot\/([1-9]|10)\/\d{15}-[a-f0-9]{8}$/;
+const NOTE_MAX = 2000;
 const LOGIN_STORE = "site-login";
 const LOGIN_COOKIE = "site_login";
 
@@ -91,6 +93,30 @@ async function rename(store, request) {
   return json(200, { ok: true, slots });
 }
 
+async function saveNote(store, request) {
+  const body = await request.json().catch(() => ({}));
+  const id = body && typeof body.id === "string" ? body.id : "";
+  if (!ID_PATTERN.test(id)) return json(400, { error: "Unknown request id." });
+  if (body.note != null && typeof body.note !== "string") return json(400, { error: "The note must be text." });
+  const note = (body.note || "").trim();
+  if (note.length > NOTE_MAX) return json(400, { error: `Notes can be up to ${NOTE_MAX} characters.` });
+  const entry = await store.get(id, { type: "json" });
+  // Not 404: Netlify treats a function 404 as "fall through to static files", which answers PUT with a bare 405.
+  if (!entry) return json(410, { error: "This request is no longer stored." });
+  if (note) entry.note = note;
+  else delete entry.note;
+  await store.setJSON(id, entry);
+  return json(200, { ok: true, id, note });
+}
+
+async function deleteOne(store, id) {
+  if (!ID_PATTERN.test(id)) return json(400, { error: "Unknown request id." });
+  const entry = await store.get(id, { type: "json" });
+  if (!entry) return json(410, { error: "This request is no longer stored." });
+  await store.delete(id);
+  return json(200, { ok: true, id });
+}
+
 export default async (request) => {
   if (!(await loggedIn(request))) return json(401, { error: "Login required." });
 
@@ -98,6 +124,8 @@ export default async (request) => {
   const url = new URL(request.url);
 
   if (request.method === "POST") return rename(store, request);
+  if (request.method === "PUT") return saveNote(store, request);
+  if (request.method === "DELETE" && url.searchParams.has("id")) return deleteOne(store, url.searchParams.get("id") || "");
 
   const slot = slotNumber(url.searchParams.get("slot"));
   if (!slot) return json(400, { error: "Pick a slot from 1 to 10." });
