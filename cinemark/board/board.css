@@ -307,6 +307,8 @@ body.board-page {
   vertical-align: bottom;
 }
 .food-table tr:last-child td { border-bottom: 0; }
+.food-table tbody tr:nth-child(odd) { background: #fff; }
+.food-table tbody tr:nth-child(even) { background: rgba(221, 0, 0, 0.07); }
 .food-table .net { color: #1254c4; font-weight: 700; }
 
 .order-summary {
