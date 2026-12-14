@@ -25,7 +25,85 @@ body.board-page {
   font-weight: 600;
 }
 
-.board-brand-row { padding-bottom: 16px; }
+.board-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+.board-texting {
+  flex: none;
+  width: 132px;
+  height: 64px;
+}
+
+.texting-body { fill: #3a4a5c; }
+.texting-skin { fill: #e8b894; }
+.texting-hair { fill: #3b2a20; }
+.texting-arm { fill: none; stroke: #3a4a5c; stroke-width: 7; stroke-linecap: round; }
+.texting-phone { fill: #1a1a1a; }
+.texting-screen { fill: #dfe9f3; }
+.texting-out { fill: var(--primary); }
+.texting-reply { fill: #d9d9d9; }
+.texting-dot { fill: #fff; }
+
+.texting-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: texting-pop-1 4s ease-out infinite;
+}
+.texting-b2 { animation-name: texting-pop-2; }
+.texting-b3 { animation-name: texting-pop-3; }
+
+.texting-thumb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: texting-tap 0.5s ease-in-out infinite;
+}
+
+.texting-dot { animation: texting-dot 1s ease-in-out infinite; }
+.texting-d2 { animation-delay: 0.15s; }
+.texting-d3 { animation-delay: 0.3s; }
+
+@keyframes texting-pop-1 {
+  0%, 5% { opacity: 0; transform: scale(0.6); }
+  12%, 88% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes texting-pop-2 {
+  0%, 30% { opacity: 0; transform: scale(0.6); }
+  37%, 88% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes texting-pop-3 {
+  0%, 55% { opacity: 0; transform: scale(0.6); }
+  62%, 88% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes texting-tap {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+
+@keyframes texting-dot {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .texting-bubble,
+  .texting-thumb,
+  .texting-dot {
+    animation: none;
+    opacity: 1;
+  }
+}
 
 .board-brand {
   margin: 0;
@@ -266,6 +344,7 @@ body.board-page {
   .board-location,
   .board-brand-row,
   .board-main { padding-left: 16px; padding-right: 16px; }
+  .board-texting { width: 99px; height: 48px; }
   .ticket-stub { width: 84px; }
   .ticket-info { padding: 14px 6px 14px 12px; }
   .ticket-barcode { width: 56px; }
