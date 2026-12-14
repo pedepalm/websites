@@ -264,8 +264,8 @@ body.board-page {
 .order-lists { max-width: 760px; margin-top: 28px; }
 
 .food-box {
+  border: 2px solid #1a1a1a;
   border-radius: 10px;
-  box-shadow: 0 0 0 1px #e0e0e0;
   overflow: hidden;
   background: #fff;
 }
