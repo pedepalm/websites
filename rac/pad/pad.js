@@ -32,7 +32,7 @@
     save: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>'
   };
   const agreementColumns = ["pid", "model", "inventory", "deliveryStatus", "deliveryDate", "deliveryTime"];
-  const financialColumns = ["pid", "model", "totalCost", "balance", "rate", "term", "schedule", "nextAmount", "nextDate", "extended"];
+  const financialColumns = ["pid", "model", "totalCost", "balance", "rate", "term", "schedule", "pastDueBalance", "nextAmount", "nextDate", "extended"];
   const editors = new Set();
   let shownValues = new Map();
   let shownAgreement = "";
@@ -405,7 +405,7 @@
       agreementRows.append(agreementRow);
 
       const financialRow = document.createElement("tr");
-      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.term, line.schedule, money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value, index) => {
+      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.term, line.schedule, money(line.pastDueBalance), money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = text(value);
         cell.dataset.flashKey = "financial:" + lineKey + ":" + financialColumns[index];
@@ -645,7 +645,7 @@
       if (!id || id === lastCallId) return;
       lastCallId = id;
       if (!(Date.now() - Date.parse(call.at) < CALL_MAX_AGE_MS)) return;
-      incomingCall(String(call.agreement || ""));
+      incomingCall(call);
     } catch {
       // the next check tries again
     } finally {
@@ -653,9 +653,9 @@
     }
   }
 
-  async function incomingCall(agreement) {
-    let found = null;
-    let missing = false;
+  async function incomingCall(call) {
+    const agreement = String(call.agreement || "");
+    const view = showCall(call);
     try {
       const response = await fetch("/.netlify/functions/rac-pad?agreement=" + encodeURIComponent(agreement) + "&t=" + Date.now(), {
         cache: "no-store",
@@ -663,12 +663,11 @@
         signal: AbortSignal.timeout(15000)
       });
       const body = await response.text();
-      if (response.ok) found = { body, data: JSON.parse(body) };
-      else missing = response.status === 404 || response.status === 400;
+      if (response.ok) view.loaded({ body, data: JSON.parse(body) });
+      else if (response.status === 404 || response.status === 400) view.missing();
     } catch {
-      found = null;
+      // Accept falls back to a normal load
     }
-    showCall(agreement, found, missing);
   }
 
   function acceptCall(agreement, found) {
@@ -685,10 +684,10 @@
     render();
   }
 
-  function showCall(agreement, found, missing) {
+  function showCall(call) {
     document.querySelector(".call-modal")?.remove();
-    const customer = (found && found.data.customer) || {};
-    const name = [customer.first, customer.last].filter(Boolean).join(" ");
+    const agreement = String(call.agreement || "");
+    let found = null;
     const modal = document.createElement("div");
     modal.className = "call-modal";
     const card = document.createElement("section");
@@ -700,8 +699,9 @@
     kicker.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>';
     kicker.append("Incoming call");
     const who = document.createElement("p");
+    const sentName = String(call.name || "").trim();
     who.className = "call-name";
-    who.textContent = name || "Customer";
+    who.textContent = sentName || "Customer";
     const number = document.createElement("p");
     number.className = "call-agreement";
     number.append("Agreement ");
@@ -709,12 +709,16 @@
     strong.textContent = agreement;
     number.append(strong);
     card.append(kicker, who, number);
-    if (missing) {
-      who.textContent = "Unknown customer";
-      const note = document.createElement("p");
-      note.className = "call-note";
-      note.textContent = "That agreement was not found.";
-      card.append(note);
+    const note = document.createElement("p");
+    note.className = "call-note";
+    note.textContent = "That agreement was not found.";
+    note.hidden = true;
+    card.append(note);
+    if (typeof call.pastDueBalance === "number" && Number.isFinite(call.pastDueBalance)) {
+      const pastDue = document.createElement("p");
+      pastDue.className = "call-past-due";
+      pastDue.textContent = "PAST DUE: " + money(call.pastDueBalance);
+      card.append(pastDue);
     }
     const actions = document.createElement("div");
     actions.className = "call-actions";
@@ -726,9 +730,14 @@
     dismiss.type = "button";
     dismiss.className = "call-button call-dismiss";
     dismiss.textContent = "Dismiss";
-    if (!missing) actions.append(accept);
-    actions.append(dismiss);
+    actions.append(accept, dismiss);
     card.append(actions);
+    if (call.summary) {
+      const summary = document.createElement("div");
+      summary.className = "call-summary";
+      summary.textContent = String(call.summary);
+      card.append(summary);
+    }
     modal.append(card);
     document.body.append(modal);
     accept.addEventListener("click", () => {
@@ -736,7 +745,21 @@
       acceptCall(agreement, found);
     });
     dismiss.addEventListener("click", () => modal.remove());
-    (missing ? dismiss : accept).focus();
+    accept.focus();
+    return {
+      loaded(result) {
+        found = result;
+        const customer = result.data.customer || {};
+        const name = [customer.first, customer.last].filter(Boolean).join(" ");
+        if (name && !sentName) who.textContent = name;
+      },
+      missing() {
+        if (!sentName) who.textContent = "Unknown customer";
+        note.hidden = false;
+        accept.remove();
+        if (modal.isConnected) dismiss.focus();
+      }
+    };
   }
 
   function restart() {

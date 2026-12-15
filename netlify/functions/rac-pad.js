@@ -55,6 +55,8 @@ const LINE_ALIASES = {
   rate: ["rate"],
   schedule: ["paymentschedule", "payment schedule"],
   term: ["term", "paymentterm", "payment term"],
+  pastDue: ["pastdue", "past due"],
+  pastDueBalance: ["pastduebalance", "past due balance"],
   nextAmount: ["nextpaymentamt", "nextpaymentamount", "next payment amount", "nextpayment"],
   nextDate: ["nextpaymentdate", "next payment date"],
   extension: ["paymentextension", "payment extension", "extended"]
@@ -358,6 +360,8 @@ function lineView(row, keys, inventory, inventoryKeys, store) {
     rate: plain(field(row.fields, keys.rate), 40),
     schedule: plain(field(row.fields, keys.schedule), 40),
     term: plain(field(row.fields, keys.term), 40),
+    pastDue: norm(field(row.fields, keys.pastDue)) === "yes",
+    pastDueBalance: moneyNumber(field(row.fields, keys.pastDueBalance)),
     nextAmount: moneyNumber(field(row.fields, keys.nextAmount)),
     nextDate: plain(field(row.fields, keys.nextDate), 40),
     extended: extension === true || norm(extension) === "yes" || norm(extension) === "true"

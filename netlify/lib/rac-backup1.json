@@ -1,7 +1,7 @@
 {
   "name": "backup1",
   "base": "appNWemoXyn55mBph",
-  "takenAt": "2026-12-15T06:19:42.447Z",
+  "takenAt": "2026-12-15T18:44:38.539Z",
   "tables": {
     "customer": {
       "id": "tblPjqEp1tV5tMfKJ",
@@ -55,12 +55,12 @@
             "rangeLow": "30.16",
             "languagePreference": "english",
             "agreementNumber1": "392817",
-            "AiTranscript": "Priya: James, you wanted the dryer that can take a king comforter without baking it. This is the LG electric dryer, model DLE7150W, product DRY100002. It is 7.3 cubic feet, so it pairs with a large top load washer.\n\nJames: Does it stop on its own, or do I have to guess the time?\n\nPriya: Sensor Dry checks the moisture and shortens or extends the cycle. The clothes come out dry without you standing there. FlowSense warns you when the vent or the lint path is getting blocked, which matters in an apartment with a long vent run. You still clean the lint screen every load.\n\nJames: We talked about lease to own, not rent to own. I want that the same on everything in my name.\n\nPriya: Correct. Customer 25906 is lease to own on both agreements. The rate on your account is .12, and it is the same rate on agreement 392817 and agreement 392818. We do not put rent to own on one agreement and lease to own on the other for the same customer. Your payment schedule is weekly.\n\nJames: What is the number on this dryer?\n\nPriya: The total cost is 822.80. That is the lease to own total, set above the retail cash price, stored as 822.80. The weekly amount is 15.82. The balance still open is 493.68. Your next payment date is 12/21/2026. The delivery date was 09/15/2026, and the status is delivered.\n\nJames: The TV that came with that first agreement. I sent that back.\n\nPriya: The TCL 65 inch, model 65QM51L, product MTV100003, is marked returned. Delivery had been 09/15/2026, the same day as this dryer and the GE washer WAM100003. The return closed that TV. The balance on the TV is 0.00. The dryer and the GE washer stayed.\n\nJames: And the second agreement is the microwave that has not shown up?\n\nPriya: Agreement 392818 has three items. The Samsung over the range microwave, ME21DG6300SR, product MWA100002, is out for delivery. The delivery date on it is 12/23/2026, which is seven business days out. The weekly amount on that microwave is 6.96, and because it has not been delivered, the balance is still the full total cost minus the first weekly payment you already made. The GE dryer DRY100003 and the LG microwave MWA100003 on that same agreement were delivered 12/01/2026.\n\nJames: If the vent alert goes off, do I pay for a duct cleaning?\n\nPriya: FlowSense is telling you the dryer is working harder because air is not getting out. Call the store first. We will tell you if it is the lint screen, the vent hose, or something we need to service under the agreement. Do not take the dryer apart.\n\nJames: I looked at a Samsung TV and a Whirlpool pair on the site. I did not add those.\n\nPriya: Those stay off your agreements. The list is MTV100001, WAM100001, and DRY100001. If you add one later, it stays lease to own at the same .12 rate.\n\nJames: Good. I am keeping the LG dryer. Sensor Dry, weekly 15.82, next date 12/21/2026. Text me the day before the microwave comes, because the bracket for the old hood is still on the wall.\n\nPriya: I will put that on the delivery. The microwave arrives 12/23/2026. The dryer you have stays as delivered on 09/15/2026.",
+            "AiTranscript": "Hello There",
             "lastName": "Cockroft",
             "state": "TX",
             "city": "Allen",
             "address": "915 W Stacy Rd",
-            "AiSummary": "James Okonkwo and associate Priya confirmed his LG dryer, model DLE7150W, product DRY100002, which was delivered 09/15/2026. Sensor Dry sets the cycle from moisture, and FlowSense warns if the vent is blocked. His customer id 25906 is lease to own on both agreements at a rate of .12, paid weekly. The dryer total cost is 822.80, the weekly amount is 15.82, the open balance is 493.68, and the next payment date is 12/21/2026. The TCL TV from the same delivery was returned. A Samsung microwave on agreement 392818 is out for delivery on 12/23/2026. He asked for a text the day before, because the old hood bracket is still on the wall.",
+            "AiSummary": "AI Summary",
             "websiteNav": "MTV100001, WAM100001, DRY100001",
             "phone": "+14056987600",
             "customerId": "25906",
@@ -103,12 +103,15 @@
         "deliveryTime",
         "nextPaymentAmt",
         "nextPaymentDate",
+        "pastDue",
+        "pastDueBalance",
         "paymentExtension",
         "paymentSchedule",
         "pid",
         "rate",
         "returned",
         "storeId",
+        "term",
         "totalCost"
       ],
       "nonWritable": [
@@ -120,7 +123,9 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "5.92",
+            "pastDueBalance": "165.31",
             "agreementNumber": "573910",
+            "term": "1 year",
             "deliveryDate": "12/21/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -137,6 +142,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "301.82",
             "pid": "MWA100001",
+            "pastDue": "yes",
             "deliveryTime": "late morning",
             "customerId": "48173",
             "totalCost": "307.74"
@@ -147,7 +153,9 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "16.46",
+            "pastDueBalance": "64.73",
             "agreementNumber": "274658",
+            "term": "1 year",
             "deliveryDate": "12/22/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -164,6 +172,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "513.43",
             "pid": "DRY100002",
+            "pastDue": "yes",
             "deliveryTime": "early morning",
             "customerId": "73014",
             "totalCost": "855.71"
@@ -173,11 +182,13 @@
           "id": "rec6wOYIYp80NnQ02",
           "fields": {
             "rate": ".12",
-            "nextPaymentAmt": "9.63",
+            "nextPaymentAmt": "38.52",
+            "pastDueBalance": "51.64",
             "agreementNumber": "816204",
+            "term": "1 year",
             "deliveryDate": "12/29/2026",
             "agreementType": "lto",
-            "paymentSchedule": "weekly",
+            "paymentSchedule": "monthly",
             "nextPaymentDate": "12/21/2026",
             "paymentExtension": "false",
             "Attachment Summary": {
@@ -191,6 +202,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "300.30",
             "pid": "DRY100003",
+            "pastDue": "yes",
             "deliveryTime": "evening",
             "customerId": "25906",
             "totalCost": "500.50"
@@ -200,11 +212,13 @@
           "id": "recBrCogwOCedWz3u",
           "fields": {
             "rate": ".12",
-            "nextPaymentAmt": "8.44",
+            "nextPaymentAmt": "33.76",
+            "pastDueBalance": "195.24",
             "agreementNumber": "816204",
+            "term": "1 year",
             "deliveryDate": "12/01/2026",
             "agreementType": "lto",
-            "paymentSchedule": "weekly",
+            "paymentSchedule": "monthly",
             "nextPaymentDate": "12/21/2026",
             "paymentExtension": "false",
             "Attachment Summary": {
@@ -218,6 +232,7 @@
             "deliveryStatus": "delivered",
             "balance": "263.34",
             "pid": "MWA100003",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "25906",
             "totalCost": "438.90"
@@ -228,7 +243,9 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "8.14",
+            "pastDueBalance": "112.21",
             "agreementNumber": "573910",
+            "term": "1 year",
             "deliveryDate": "12/24/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -245,6 +262,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "169.31",
             "pid": "MTV100002",
+            "pastDue": "yes",
             "deliveryTime": "late morning",
             "customerId": "48173",
             "totalCost": "423.27"
@@ -254,11 +272,13 @@
           "id": "recRBM6AG3ZUkgPnx",
           "fields": {
             "rate": ".12",
-            "nextPaymentAmt": "21.75",
+            "nextPaymentAmt": "87.00",
+            "pastDueBalance": "188.91",
             "agreementNumber": "392817",
+            "term": "1 year",
             "deliveryDate": "12/21/2026",
             "agreementType": "lto",
-            "paymentSchedule": "weekly",
+            "paymentSchedule": "monthly",
             "nextPaymentDate": "12/21/2026",
             "paymentExtension": "false",
             "Attachment Summary": {
@@ -272,6 +292,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "678.48",
             "pid": "WAM100003",
+            "pastDue": "yes",
             "deliveryTime": "early afternoon",
             "customerId": "25906",
             "totalCost": "1130.80"
@@ -281,13 +302,15 @@
           "id": "recX2UTEczN8OfTN0",
           "fields": {
             "rate": ".12",
-            "nextPaymentAmt": "15.82",
+            "nextPaymentAmt": "63.28",
+            "pastDueBalance": "175.35",
             "agreementNumber": "392817",
+            "term": "1 year",
             "deliveryDate": "12/30/2026",
             "agreementType": "lto",
-            "paymentSchedule": "weekly",
+            "paymentSchedule": "monthly",
             "nextPaymentDate": "12/21/2026",
-            "paymentExtension": "true",
+            "paymentExtension": "false",
             "Attachment Summary": {
               "state": "error",
               "errorType": "emptyDependency",
@@ -299,6 +322,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "493.68",
             "pid": "DRY100002",
+            "pastDue": "yes",
             "deliveryTime": "late afternoon",
             "customerId": "25906",
             "totalCost": "822.80"
@@ -308,11 +332,13 @@
           "id": "recXpcJyAhegfpIun",
           "fields": {
             "rate": ".12",
-            "nextPaymentAmt": "10.53",
+            "nextPaymentAmt": "42.12",
+            "pastDueBalance": "79.43",
             "agreementNumber": "392817",
+            "term": "1 year",
             "deliveryDate": "09/15/2026",
             "agreementType": "lto",
-            "paymentSchedule": "weekly",
+            "paymentSchedule": "monthly",
             "nextPaymentDate": "12/07/2026",
             "paymentExtension": "false",
             "Attachment Summary": {
@@ -326,6 +352,7 @@
             "deliveryStatus": "delivered",
             "balance": "0.00",
             "pid": "MTV100003",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "25906",
             "totalCost": "547.80"
@@ -336,7 +363,9 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "13.20",
+            "pastDueBalance": "140.99",
             "agreementNumber": "184205",
+            "term": "1 year",
             "deliveryDate": "11/02/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -353,6 +382,7 @@
             "deliveryStatus": "delivered",
             "balance": "0.00",
             "pid": "MTV100001",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "48173",
             "totalCost": "686.39"
@@ -363,7 +393,9 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "10.96",
+            "pastDueBalance": "143.97",
             "agreementNumber": "274658",
+            "term": "1 year",
             "deliveryDate": "12/23/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -380,6 +412,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "341.83",
             "pid": "MTV100003",
+            "pastDue": "yes",
             "deliveryTime": "late morning",
             "customerId": "73014",
             "totalCost": "569.71"
@@ -389,11 +422,13 @@
           "id": "recnmgcqBHimN063X",
           "fields": {
             "rate": ".12",
-            "nextPaymentAmt": "6.96",
+            "nextPaymentAmt": "27.84",
+            "pastDueBalance": "78.41",
             "agreementNumber": "816204",
+            "term": "1 year",
             "deliveryDate": "12/23/2026",
             "agreementType": "lto",
-            "paymentSchedule": "weekly",
+            "paymentSchedule": "monthly",
             "nextPaymentDate": "12/23/2026",
             "paymentExtension": "false",
             "Attachment Summary": {
@@ -407,6 +442,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "354.94",
             "pid": "MWA100002",
+            "pastDue": "yes",
             "deliveryTime": "evening",
             "customerId": "25906",
             "totalCost": "361.90"
@@ -417,7 +453,9 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "12.74",
+            "pastDueBalance": "88.52",
             "agreementNumber": "573910",
+            "term": "1 year",
             "deliveryDate": "10/20/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -434,6 +472,7 @@
             "deliveryStatus": "delivered",
             "balance": "264.95",
             "pid": "WAM100002",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "48173",
             "totalCost": "662.38"
@@ -444,7 +483,9 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "10.01",
+            "pastDueBalance": "69.91",
             "agreementNumber": "650441",
+            "term": "1 year",
             "deliveryDate": "08/11/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -461,6 +502,7 @@
             "deliveryStatus": "delivered",
             "balance": "0.00",
             "pid": "DRY100003",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "73014",
             "totalCost": "520.52"
@@ -471,7 +513,9 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "22.62",
+            "pastDueBalance": "197.66",
             "agreementNumber": "274658",
+            "term": "1 year",
             "deliveryDate": "12/29/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -488,6 +532,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "1153.41",
             "pid": "WAM100003",
+            "pastDue": "yes",
             "deliveryTime": "late afternoon",
             "customerId": "73014",
             "totalCost": "1176.03"
@@ -498,12 +543,14 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "17.58",
+            "pastDueBalance": "99.03",
             "agreementNumber": "184205",
+            "term": "1 year",
             "deliveryDate": "12/28/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
             "nextPaymentDate": "12/21/2026",
-            "paymentExtension": "true",
+            "paymentExtension": "false",
             "Attachment Summary": {
               "state": "error",
               "errorType": "emptyDependency",
@@ -515,6 +562,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "548.44",
             "pid": "WAM100001",
+            "pastDue": "yes",
             "deliveryTime": "early afternoon",
             "customerId": "48173",
             "totalCost": "914.06"
@@ -525,12 +573,14 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "8.78",
+            "pastDueBalance": "111.83",
             "agreementNumber": "650441",
+            "term": "1 year",
             "deliveryDate": "08/11/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
             "nextPaymentDate": "12/21/2026",
-            "paymentExtension": "true",
+            "paymentExtension": "false",
             "Attachment Summary": {
               "state": "error",
               "errorType": "emptyDependency",
@@ -542,6 +592,7 @@
             "deliveryStatus": "delivered",
             "balance": "273.88",
             "pid": "MWA100003",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "73014",
             "totalCost": "456.46"
@@ -552,7 +603,9 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "8.14",
+            "pastDueBalance": "99.64",
             "agreementNumber": "650441",
+            "term": "1 year",
             "deliveryDate": "08/11/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -569,6 +622,7 @@
             "deliveryStatus": "delivered",
             "balance": "253.96",
             "pid": "MTV100002",
+            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "73014",
             "totalCost": "423.27"
@@ -579,7 +633,9 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "12.74",
+            "pastDueBalance": "56.31",
             "agreementNumber": "184205",
+            "term": "1 year",
             "deliveryDate": "12/31/2026",
             "agreementType": "rto",
             "paymentSchedule": "weekly",
@@ -596,6 +652,7 @@
             "deliveryStatus": "out for delivery",
             "balance": "397.43",
             "pid": "DRY100001",
+            "pastDue": "yes",
             "deliveryTime": "early morning",
             "customerId": "48173",
             "totalCost": "662.38"
@@ -607,7 +664,9 @@
       "id": "tblqUfx8V44G7Vi1Z",
       "fields": [
         "baseLTOcost",
+        "baseLTOcostWeek",
         "baseRTOcost",
+        "baseRTOcostWeek",
         "inventory",
         "modelNumber",
         "pid",
@@ -615,15 +674,20 @@
         "productType",
         "storeId"
       ],
-      "nonWritable": [],
+      "nonWritable": [
+        "baseLTOcostWeek",
+        "baseRTOcostWeek"
+      ],
       "records": [
         {
           "id": "rec3ximTMSxzRY4Jg",
           "fields": {
+            "baseRTOcostWeek": 17.58,
             "baseRTOcost": "914.06",
             "baseLTOcost": "878.90",
             "inventory": "9",
             "pid": "WAM100001",
+            "baseLTOcostWeek": 16.9,
             "productDescription": "Whirlpool 4.7 to 4.8 cubic foot top load washer, model WTW5057LW. Removable agitator, built in faucet, and Deep Water Wash.",
             "storeId": "02266",
             "modelNumber": "WTW5057LW",
@@ -633,10 +697,12 @@
         {
           "id": "rec8MAqhdKL2VCL9w",
           "fields": {
+            "baseRTOcostWeek": 5.92,
             "baseRTOcost": "307.74",
             "baseLTOcost": "295.90",
             "inventory": "20",
             "pid": "MWA100001",
+            "baseLTOcostWeek": 5.69,
             "productDescription": "GE 1.7 cubic foot over the range microwave, model JVM6175SKSS. Sensor cooking and a melt setting, 30 inch stainless.",
             "storeId": "02266",
             "modelNumber": "JVM6175SKSS",
@@ -646,10 +712,12 @@
         {
           "id": "rec9PC4dMihswVjLU",
           "fields": {
+            "baseRTOcostWeek": 8.78,
             "baseRTOcost": "456.46",
             "baseLTOcost": "438.90",
             "inventory": "12",
             "pid": "MWA100003",
+            "baseLTOcostWeek": 8.44,
             "productDescription": "LG 2.0 cubic foot over the range microwave, model MVEL2033F. 1050 watts, EasyClean interior, fingerprint resistant stainless.",
             "storeId": "02266",
             "modelNumber": "MVEL2033F",
@@ -659,10 +727,12 @@
         {
           "id": "recJiWMyz9JYCOcKc",
           "fields": {
+            "baseRTOcostWeek": 13.2,
             "baseRTOcost": "686.39",
             "baseLTOcost": "659.99",
             "inventory": "12",
             "pid": "MTV100001",
+            "baseLTOcostWeek": 12.69,
             "productDescription": "Samsung 65 inch Crystal UHD 4K smart TV, model UN65U7900FFXZA. Crystal Processor 4K, HDR, and Tizen streaming in a thin metal frame.",
             "storeId": "02266",
             "modelNumber": "UN65U7900FFXZA",
@@ -672,10 +742,12 @@
         {
           "id": "recK7wuu3DrRo71g0",
           "fields": {
+            "baseRTOcostWeek": 12.74,
             "baseRTOcost": "662.38",
             "baseLTOcost": "636.90",
             "inventory": "8",
             "pid": "DRY100001",
+            "baseLTOcostWeek": 12.25,
             "productDescription": "Whirlpool 7.0 cubic foot electric dryer, model WED4950HW. AutoDry moisture sensing, Timed Dry, and Wrinkle Shield.",
             "storeId": "02266",
             "modelNumber": "WED4950HW",
@@ -685,10 +757,12 @@
         {
           "id": "recOXKGkngnTaH89G",
           "fields": {
+            "baseRTOcostWeek": 12.74,
             "baseRTOcost": "662.38",
             "baseLTOcost": "636.90",
             "inventory": "12",
             "pid": "WAM100002",
+            "baseLTOcostWeek": 12.25,
             "productDescription": "LG 4.1 cubic foot top load washer, model WT6105CW. 4 way agitator, TurboDrum, Deep Fill, and a SlamProof glass lid.",
             "storeId": "02266",
             "modelNumber": "WT6105CW",
@@ -698,10 +772,12 @@
         {
           "id": "recPNhMIsgyhey66Z",
           "fields": {
+            "baseRTOcostWeek": 10.96,
             "baseRTOcost": "569.71",
             "baseLTOcost": "547.80",
             "inventory": "19",
             "pid": "MTV100003",
+            "baseLTOcostWeek": 10.53,
             "productDescription": "TCL 65 inch QM51L QD Mini LED 4K Google TV. Local dimming, high brightness, and Game Accelerator 144.",
             "storeId": "02266",
             "modelNumber": "65QM51L",
@@ -711,10 +787,12 @@
         {
           "id": "recXfvqkRPJtc6k7f",
           "fields": {
+            "baseRTOcostWeek": 7.24,
             "baseRTOcost": "376.38",
             "baseLTOcost": "361.90",
             "inventory": "16",
             "pid": "MWA100002",
+            "baseLTOcostWeek": 6.96,
             "productDescription": "Samsung 2.1 cubic foot over the range microwave, model ME21DG6300SR. Sensor cook, Wi Fi vent and light, 1000 watts.",
             "storeId": "02266",
             "modelNumber": "ME21DG6300SR",
@@ -724,10 +802,12 @@
         {
           "id": "reci3R19QWvovE8UI",
           "fields": {
+            "baseRTOcostWeek": 8.14,
             "baseRTOcost": "423.27",
             "baseLTOcost": "406.99",
             "inventory": "8",
             "pid": "MTV100002",
+            "baseLTOcostWeek": 7.83,
             "productDescription": "LG 65 inch QNED Mini LED 4K smart TV, model 65QNED7SBUA. Mini LED contrast, QNED color, and webOS streaming.",
             "storeId": "02266",
             "modelNumber": "65QNED7SBUA",
@@ -737,10 +817,12 @@
         {
           "id": "recle13nHkYDX8Ejm",
           "fields": {
+            "baseRTOcostWeek": 16.46,
             "baseRTOcost": "855.71",
             "baseLTOcost": "822.80",
             "inventory": "9",
             "pid": "DRY100002",
+            "baseLTOcostWeek": 15.82,
             "productDescription": "LG 7.3 cubic foot electric dryer, model DLE7150W. Sensor Dry and FlowSense vent alert.",
             "storeId": "02266",
             "modelNumber": "DLE7150W",
@@ -750,10 +832,12 @@
         {
           "id": "recmrPaKsZUEBYS81",
           "fields": {
+            "baseRTOcostWeek": 22.62,
             "baseRTOcost": "1176.03",
             "baseLTOcost": "1130.80",
             "inventory": "5",
             "pid": "WAM100003",
+            "baseLTOcostWeek": 21.75,
             "productDescription": "GE 4.3 cubic foot top load washer, model GTW525ACWWB. Dual action agitator, selectable water level, and a stainless steel basket.",
             "storeId": "02266",
             "modelNumber": "GTW525ACWWB",
@@ -763,10 +847,12 @@
         {
           "id": "reczYyEXzgA1ep63l",
           "fields": {
+            "baseRTOcostWeek": 10.01,
             "baseRTOcost": "520.52",
             "baseLTOcost": "500.50",
             "inventory": "4",
             "pid": "DRY100003",
+            "baseLTOcostWeek": 9.63,
             "productDescription": "GE 7.2 cubic foot electric dryer, model ETD48EASWWB. Auto Dry, extended tumble, and venting up to 120 feet.",
             "storeId": "02266",
             "modelNumber": "ETD48EASWWB",
