@@ -67,9 +67,12 @@ const CUSTOMER_LIMITS = {
   state: 40,
   zip: 12,
   phone: 40,
-  transcript: 8000,
+  language: 40,
   summary: 4000
 };
+
+// languagePreference is a single select; only existing choices may be written so the schema never changes.
+const LANGUAGES = ["english", "spanish"];
 
 function json(statusCode, payload) {
   return {
@@ -396,6 +399,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
       models: modelLinks(viewed, inventory, inventoryKeys)
     },
     otherAgreements: [...agreementNumbers].sort(),
+    languages: LANGUAGES,
     lines: matches.map((row) => lineView(row, lineKeys, inventory, inventoryKeys, store))
   };
 }
@@ -434,7 +438,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function writeBatches(config, table, method, records) {
   const url = `https://api.airtable.com/v0/${encodeURIComponent(config.base)}/${encodeURIComponent(table)}`;
   for (let start = 0; start < records.length; start += 10) {
-    const written = await airtable(config.token, url, { method, body: { records: records.slice(start, start + 10), typecast: true } });
+    const written = await airtable(config.token, url, { method, body: { records: records.slice(start, start + 10) } });
     if (!written.ok) return false;
     await pause(250);
   }
@@ -554,8 +558,14 @@ exports.handler = async (event) => {
       return json(200, { ok: true });
     }
 
+    if (body.customer && typeof body.customer === "object" && Object.prototype.hasOwnProperty.call(body.customer, "transcript")) {
+      return json(400, { error: "The last transcript is read-only." });
+    }
     const customer = cleanCustomer(body.customer);
     if (!customer || !Object.keys(customer).length) return json(400, { error: "Nothing to save." });
+    if (Object.prototype.hasOwnProperty.call(customer, "language") && !LANGUAGES.includes(customer.language)) {
+      return json(400, { error: "Choose a language from the list." });
+    }
     const customerFields = {};
     const lineFields = {};
     Object.entries(customer).forEach(([name, value]) => {

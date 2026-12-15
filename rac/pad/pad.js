@@ -41,6 +41,16 @@
     return number.toLocaleString("en-US", { style: "currency", currency: "USD" });
   }
 
+  function percent(value) {
+    const raw = String(value == null ? "" : value).trim();
+    if (!raw) return "—";
+    if (raw.endsWith("%")) return raw;
+    const number = Number(raw);
+    if (!Number.isFinite(number)) return raw;
+    const shown = number > 1 ? number : number * 100;
+    return Number(shown.toFixed(4)) + "%";
+  }
+
   function text(value) {
     return value ? String(value) : "—";
   }
@@ -85,7 +95,7 @@
   }
 
   function editInPlace(options) {
-    const { display, pencil, label, makeInput, read, save } = options;
+    const { display, pencil, label, makeInput, read, save, isChanged } = options;
     let input = null;
     let floppy = null;
     let busy = false;
@@ -102,7 +112,7 @@
     session.cancel = finish;
 
     async function commit() {
-      if (busy || !input) return;
+      if (busy || !input || (isChanged && !isChanged(input))) return;
       busy = true;
       floppy.disabled = true;
       const value = read(input);
@@ -127,6 +137,14 @@
         if (event.key === "Escape") finish();
         if (event.key === "Enter" && input.tagName === "INPUT") commit();
       });
+      if (isChanged) {
+        const sync = () => {
+          floppy.hidden = !isChanged(input);
+        };
+        input.addEventListener("change", sync);
+        input.addEventListener("input", sync);
+        sync();
+      }
       editors.add(session);
       display.replaceWith(input);
       pencil.after(floppy);
@@ -199,6 +217,56 @@
     return wrap;
   }
 
+  function capitalized(value) {
+    const word = String(value || "");
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  function languageNode() {
+    const customer = board.customer;
+    const wrap = document.createElement("div");
+    const caption = document.createElement("span");
+    caption.className = "label";
+    caption.textContent = "Preferred Language";
+    const row = document.createElement("div");
+    row.className = "field";
+    const value = document.createElement("p");
+    value.textContent = text(capitalized(customer.language));
+    const pencil = iconButton("edit", "Edit Preferred Language");
+    row.append(value, pencil);
+    wrap.append(caption, row);
+    editInPlace({
+      display: value,
+      pencil,
+      label: "Preferred Language",
+      makeInput: () => {
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", "Preferred Language");
+        const choices = [...(board.languages || [])];
+        if (customer.language && !choices.includes(customer.language)) choices.unshift(customer.language);
+        choices.forEach((choice) => {
+          const option = document.createElement("option");
+          option.value = choice;
+          option.textContent = capitalized(choice);
+          option.selected = choice === customer.language;
+          select.append(option);
+        });
+        return select;
+      },
+      isChanged: (select) => select.value !== (customer.language || ""),
+      read: (select) => select.value,
+      save: async (next) => {
+        const result = await post({ customer: { language: next } });
+        if (result.ok) {
+          customer.language = next;
+          value.textContent = text(capitalized(next));
+        }
+        return result;
+      }
+    });
+    return wrap;
+  }
+
   function modelLink(item) {
     const entry = typeof item === "string" ? { pid: item, label: item, url: "" } : item || {};
     const label = entry.label || entry.model || entry.pid || "";
@@ -218,22 +286,11 @@
 
   function renderCustomer() {
     const customer = board.customer || (board.customer = {});
-    rangeLow.textContent = text(customer.rangeLow);
-    rangeHigh.textContent = text(customer.rangeHigh);
+    rangeLow.textContent = money(customer.rangeLow);
+    rangeHigh.textContent = money(customer.rangeHigh);
     customerFields.replaceChildren();
     editable.forEach(([name, label]) => customerFields.append(fieldNode(name, label)));
-    const languageWrap = document.createElement("div");
-    const languageLabel = document.createElement("span");
-    languageLabel.className = "label";
-    languageLabel.textContent = "Preferred Language";
-    const languageRow = document.createElement("div");
-    languageRow.className = "field";
-    const languageValue = document.createElement("p");
-    const language = String(customer.language || "");
-    languageValue.textContent = text(language.charAt(0).toUpperCase() + language.slice(1));
-    languageRow.append(languageValue);
-    languageWrap.append(languageLabel, languageRow);
-    customerFields.append(languageWrap);
+    customerFields.append(languageNode());
     models.replaceChildren(...(customer.models || []).map(modelLink));
     if (!models.childNodes.length) models.textContent = "—";
     otherAgreements.replaceChildren();
@@ -326,7 +383,7 @@
       agreementRows.append(agreementRow);
 
       const financialRow = document.createElement("tr");
-      [line.pid, line.model, money(line.totalCost), money(line.balance), line.rate, line.schedule, money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value) => {
+      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.schedule, money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value) => {
         const cell = document.createElement("td");
         cell.textContent = text(value);
         financialRow.append(cell);
@@ -427,7 +484,7 @@
     }
   }
 
-  function openPanel(title, key) {
+  function openPanel(title, key, editable) {
     const existing = document.querySelector("#note-panel");
     if (existing) existing.querySelector("[data-close]").click();
     const panel = document.createElement("section");
@@ -441,7 +498,7 @@
     const tools = document.createElement("div");
     tools.className = "tools";
     const pencil = iconButton("edit", "Edit " + title);
-    tools.append(pencil);
+    if (editable) tools.append(pencil);
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "Close";
@@ -454,7 +511,7 @@
     body.append(value);
     panel.append(head, body);
     document.body.append(panel);
-    const editor = editInPlace({
+    const editor = editable && editInPlace({
       display: value,
       pencil,
       label: title,
@@ -480,7 +537,7 @@
       value.textContent = text(board.customer[key]);
     };
     close.addEventListener("click", () => {
-      editor.cancel();
+      if (editor) editor.cancel();
       panelSync = null;
       panel.remove();
     });
@@ -508,8 +565,8 @@
     });
   }
 
-  document.querySelector("#open-transcript").addEventListener("click", () => openPanel("Last Transcript", "transcript"));
-  document.querySelector("#open-summary").addEventListener("click", () => openPanel("Last Transcript Summary", "summary"));
+  document.querySelector("#open-transcript").addEventListener("click", () => openPanel("Last Transcript", "transcript", false));
+  document.querySelector("#open-summary").addEventListener("click", () => openPanel("Last Transcript Summary", "summary", true));
   otherAgreements.addEventListener("change", () => {
     const next = otherAgreements.value;
     if (!next || !board || next === board.agreement) return;

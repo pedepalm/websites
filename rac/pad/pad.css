@@ -89,11 +89,11 @@ main {
 }
 
 main > .box:first-of-type {
-  margin-top: 6px;
+  margin-top: 22px;
 }
 
 .box {
-  margin-top: 10px;
+  margin-top: 26px;
   padding: 10px 14px;
   background: #fff;
   border: 3px solid #000;
@@ -247,6 +247,36 @@ th {
   font-size: 18px;
   font-weight: 700;
   color: #0057B8;
+}
+
+.financials-table {
+  table-layout: fixed;
+}
+
+.financials-table th {
+  vertical-align: bottom;
+  line-height: 1.2;
+}
+
+.financials-table td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.financials-table th:nth-child(1) { width: 12%; }
+.financials-table th:nth-child(2) { width: 16%; }
+.financials-table th:nth-child(3),
+.financials-table th:nth-child(4) { width: 10%; }
+.financials-table th:nth-child(5) { width: 7%; }
+.financials-table th:nth-child(6) { width: 11%; }
+.financials-table th:nth-child(7),
+.financials-table th:nth-child(8) { width: 12%; }
+.financials-table th:nth-child(9) { width: 10%; }
+
+.financials-table th:nth-child(n + 3),
+.financials-table td:nth-child(n + 3) {
+  text-align: center;
 }
 
 tbody tr:nth-child(even) {
