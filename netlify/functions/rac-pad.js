@@ -2,6 +2,10 @@
 const { demoConfig } = require("../lib/airtable-demos");
 const { siteLoggedIn } = require("../lib/login");
 
+const BACKUPS = { backup1: require("../lib/rac-backup1.json") };
+const BACKUP_TABLES = { customer: "customers", agreements: "agreements", storeInventory: "inventory" };
+const BACKUP_KEYS = { customer: ["customerId"], agreements: ["agreementNumber", "pid"], storeInventory: ["pid", "storeId"] };
+
 const AGREEMENT = /^[A-Za-z0-9-]{1,40}$/;
 const MODEL = /^[A-Za-z0-9]{3,40}$/;
 const RECORD = /^rec[A-Za-z0-9]{14}$/;
@@ -100,6 +104,15 @@ function plain(value, limit) {
   return String(value).replace(/[\u0000-\u001F]/g, "").trim().slice(0, limit);
 }
 
+const MULTILINE = new Set(["transcript", "summary"]);
+
+function multiline(value, limit) {
+  if (value == null || value === "") return "";
+  if (Array.isArray(value)) return multiline(value[0], limit);
+  if (typeof value === "object") return multiline(value.name || value.text || "", limit);
+  return String(value).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B-\u001F]/g, "").trim().slice(0, limit);
+}
+
 function numberOf(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) return Number(value.trim());
@@ -124,7 +137,7 @@ function requestBody(event) {
   }
 }
 
-async function airtable(token, url, options = {}) {
+async function airtable(token, url, options = {}, attempt = 0) {
   const response = await fetch(url, {
     method: options.method || "GET",
     headers: {
@@ -135,12 +148,20 @@ async function airtable(token, url, options = {}) {
     body: options.body ? JSON.stringify(options.body) : undefined,
     signal: AbortSignal.timeout(8000)
   });
+  if (response.status === 429 && attempt < 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return airtable(token, url, options, attempt + 1);
+  }
   const text = await response.text().catch(() => "");
   let data = null;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
     data = null;
+  }
+  if (!response.ok) {
+    const error = data && data.error;
+    console.error("rac-pad airtable", options.method || "GET", response.status, (error && (error.type || error)) || "");
   }
   return { ok: response.ok, data };
 }
@@ -237,6 +258,20 @@ function modelsFrom(value) {
   return [...new Set(chunks)];
 }
 
+function modelLinks(ids, inventory, inventoryKeys) {
+  return ids.map((id) => {
+    const row = inventory.find((item) => sameText(plain(field(item.fields, inventoryKeys.pid), 40), id))
+      || inventory.find((item) => sameText(plain(field(item.fields, inventoryKeys.model), 40), id));
+    const model = row ? plain(field(row.fields, inventoryKeys.model), 40) : "";
+    return {
+      pid: id,
+      model,
+      label: model || id,
+      url: MODEL.test(model) ? `/rac/${encodeURIComponent(model)}/` : ""
+    };
+  });
+}
+
 function customerAgreements(customer, customerKeys) {
   if (!customer) return [];
   return [customerKeys.agreement1, customerKeys.agreement2]
@@ -323,10 +358,14 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
     websiteNav: lineKeys.websiteNav || ""
   };
   const read = (name, limit) => {
-    const fromCustomer = plain(field(customerFields, customerKeySource[name]), limit);
+    const clean = MULTILINE.has(name) ? multiline : plain;
+    const fromCustomer = clean(field(customerFields, customerKeySource[name]), limit);
     if (fromCustomer) return fromCustomer;
-    return plain(field(first.fields, lineKeys[name]), limit);
+    return clean(field(first.fields, lineKeys[name]), limit);
   };
+  const viewed = modelsFrom(field(customerFields, customerKeySource.websiteNav)).length
+    ? modelsFrom(field(customerFields, customerKeySource.websiteNav))
+    : modelsFrom(field(first.fields, lineKeys.websiteNav));
   const phone = read("phone", 40);
   const agreementNumbers = new Set(customerAgreements(customer, customerKeys).filter((number) => !sameText(number, agreement)));
   lines.forEach((row) => {
@@ -354,9 +393,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
       summary: read("summary", 4000),
       rangeLow: read("rangeLow", 40),
       rangeHigh: read("rangeHigh", 40),
-      models: modelsFrom(field(customerFields, customerKeySource.websiteNav)).length
-        ? modelsFrom(field(customerFields, customerKeySource.websiteNav))
-        : modelsFrom(field(first.fields, lineKeys.websiteNav))
+      models: modelLinks(viewed, inventory, inventoryKeys)
     },
     otherAgreements: [...agreementNumbers].sort(),
     lines: matches.map((row) => lineView(row, lineKeys, inventory, inventoryKeys, store))
@@ -374,7 +411,7 @@ function cleanCustomer(input) {
   const cleaned = {};
   Object.keys(CUSTOMER_LIMITS).forEach((name) => {
     if (!Object.prototype.hasOwnProperty.call(input, name)) return;
-    cleaned[name] = plain(input[name], CUSTOMER_LIMITS[name]);
+    cleaned[name] = (MULTILINE.has(name) ? multiline : plain)(input[name], CUSTOMER_LIMITS[name]);
   });
   return cleaned;
 }
@@ -390,6 +427,64 @@ function returnedWrite(current, yes) {
 async function patchRecord(token, base, table, id, fields) {
   const url = `https://api.airtable.com/v0/${encodeURIComponent(base)}/${encodeURIComponent(table)}/${id}`;
   return airtable(token, url, { method: "PATCH", body: { fields } });
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function writeBatches(config, table, method, records) {
+  const url = `https://api.airtable.com/v0/${encodeURIComponent(config.base)}/${encodeURIComponent(table)}`;
+  for (let start = 0; start < records.length; start += 10) {
+    const written = await airtable(config.token, url, { method, body: { records: records.slice(start, start + 10), typecast: true } });
+    if (!written.ok) return false;
+    await pause(250);
+  }
+  return true;
+}
+
+async function restoreBackup(config, snapshot) {
+  if (!snapshot || snapshot.base !== config.base) return { ok: false };
+  const report = {};
+  for (const [name, saved] of Object.entries(snapshot.tables)) {
+    const table = config.tables[BACKUP_TABLES[name]];
+    if (!table) return { ok: false };
+    const current = await listAll(config.token, config.base, table);
+    if (!current.ok) return { ok: false };
+    await pause(250);
+    const skip = new Set(saved.nonWritable || []);
+    const writable = saved.fields.filter((key) => !skip.has(key));
+    const savedIds = new Set(saved.records.map((record) => record.id));
+    const byId = new Map(current.records.map((record) => [record.id, record]));
+    const keyOf = (fields) => (BACKUP_KEYS[name] || []).map((key) => norm(fields[key])).join("|");
+    const strays = current.records.filter((record) => !savedIds.has(record.id));
+    const updates = [];
+    const creates = [];
+    saved.records.forEach((record) => {
+      const fields = {};
+      writable.forEach((key) => {
+        fields[key] = Object.prototype.hasOwnProperty.call(record.fields, key) ? record.fields[key] : null;
+      });
+      let live = byId.get(record.id);
+      if (!live && keyOf(record.fields).replace(/\|/g, "")) {
+        const index = strays.findIndex((stray) => keyOf(stray.fields) === keyOf(record.fields));
+        if (index !== -1) live = strays.splice(index, 1)[0];
+      }
+      if (!live) {
+        creates.push({ fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value != null)) });
+        return;
+      }
+      const changed = Object.fromEntries(Object.entries(fields).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(live.fields[key] ?? null)));
+      if (Object.keys(changed).length) updates.push({ id: live.id, fields: changed });
+    });
+    if (!(await writeBatches(config, table, "PATCH", updates))) return { ok: false };
+    if (!(await writeBatches(config, table, "POST", creates))) return { ok: false };
+    report[name] = {
+      updated: updates.length,
+      unchanged: saved.records.length - updates.length - creates.length,
+      recreated: creates.length,
+      leftAlone: strays.length
+    };
+  }
+  return { ok: true, report };
 }
 
 exports.handler = async (event) => {
@@ -429,9 +524,16 @@ exports.handler = async (event) => {
     if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
     const body = requestBody(event);
     if (!body) return json(400, { error: "Invalid JSON." });
+    if (body.action === "restore") {
+      const backupName = String(body.backup || "");
+      if (!Object.prototype.hasOwnProperty.call(BACKUPS, backupName)) return json(400, { error: "That backup was not found." });
+      const restored = await restoreBackup(config, BACKUPS[backupName]);
+      if (!restored.ok) return json(502, { error: "Could not restore the demo data." });
+      return json(200, { ok: true, backup: backupName, report: restored.report });
+    }
     const agreement = String(body.agreement || "").trim();
     if (!AGREEMENT.test(agreement)) return json(400, { error: "Enter an agreement number." });
-    const loaded = await loadBoard(config, agreement);
+    const loaded = await loadBoard(config, agreement, false);
     if (!loaded.ok) return json(502, { error: "Could not save." });
     if (!loaded.board) return json(404, { error: "That agreement was not found." });
 
@@ -443,8 +545,10 @@ exports.handler = async (event) => {
       const key = loaded.lineKeys.returned;
       if (!key) return json(400, { error: "Returned cannot be saved." });
       const yes = body.returned === true || norm(body.returned) === "yes" || norm(body.returned) === "true";
+      const sample = loaded.lines.map((row) => field(row.fields, key)).find((value) => value != null && value !== "");
+      const current = field(line.fields, key);
       const written = await patchRecord(config.token, config.base, config.tables.agreements, recordId, {
-        [key]: returnedWrite(field(line.fields, key), yes)
+        [key]: returnedWrite(current == null || current === "" ? sample : current, yes)
       });
       if (!written.ok) return json(502, { error: "Could not save." });
       return json(200, { ok: true });
@@ -472,15 +576,18 @@ exports.handler = async (event) => {
       }
     }
     return json(200, { ok: true });
-  } catch {
+  } catch (error) {
+    console.error("rac-pad", (error && error.message) || "failed");
     return json(502, { error: "Could not load the agreement." });
   }
 };
 
-async function loadBoard(config, agreement) {
+async function loadBoard(config, agreement, withInventory = true) {
   const customers = await listAll(config.token, config.base, config.tables.customers);
   const lines = await listAll(config.token, config.base, config.tables.agreements);
-  const inventory = await listAll(config.token, config.base, config.tables.inventory);
+  const inventory = withInventory
+    ? await listAll(config.token, config.base, config.tables.inventory)
+    : { ok: true, records: [] };
   if (!customers.ok || !lines.ok || !inventory.ok) return { ok: false };
   const customerKeys = mapKeys(customers.records, CUSTOMER_ALIASES);
   const lineKeys = learnLineKeys(lines.records);

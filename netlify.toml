@@ -91,6 +91,13 @@
   status = 200
   force = true
 
+# Function source and server data (such as RAC backups) live under netlify/ and must not be served as pages.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+
 [functions."ccsvcapp-refresh"]
 schedule = "0 14 * * 0"
 

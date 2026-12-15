@@ -11,10 +11,24 @@
 </head>
 <body>
   <header>
-    <p class="agreement-title">
-      <span class="agreement-number">Agreement <span id="agreement-number">—</span></span>
-      <span class="store">for store <span id="store-id">—</span></span>
-    </p>
+    <div class="header-left">
+      <p class="agreement-title">
+        <span class="agreement-number">Agreement <span id="agreement-number">—</span></span>
+        <span class="store">for store <span id="store-id">—</span></span>
+      </p>
+      <div class="pad-controls">
+        <label>Refresh
+          <select id="pad-refresh" aria-label="Refresh">
+            <option value="0" selected>stop polling</option>
+            <option value="1">1 second</option>
+            <option value="2">2 seconds</option>
+            <option value="3">3 seconds</option>
+            <option value="4">4 seconds</option>
+            <option value="5">5 seconds</option>
+          </select>
+        </label>
+      </div>
+    </div>
     <div class="brand">
       <h1><span>RAC</span>Pad</h1>
       <img class="logo" src="../images/racpad-logo.png" alt="">
@@ -49,7 +63,6 @@
           <div class="actions">
             <button type="button" id="open-transcript">Last Transcript</button>
             <button type="button" id="open-summary">Last Transcript Summary</button>
-            <button type="button" class="primary" id="save-customer">Save</button>
           </div>
         </div>
       </div>
@@ -74,8 +87,20 @@
       </table>
     </section>
 
-    <section class="box" aria-label="Financial">
-      <h2>Financial</h2>
+    <section class="box" aria-label="Financials">
+      <div class="financials-head">
+        <h2>Financials</h2>
+        <div class="totals" aria-label="Totals">
+          <div>
+            <span class="label">Aggregate next payment</span>
+            <strong id="next-total">—</strong>
+          </div>
+          <div>
+            <span class="label">Total balance</span>
+            <strong id="balance-total">—</strong>
+          </div>
+        </div>
+      </div>
       <table>
         <thead>
           <tr>
@@ -92,18 +117,13 @@
         </thead>
         <tbody id="financial-rows"></tbody>
       </table>
-      <div class="totals" aria-label="Totals">
-        <div>
-          <span class="label">Aggregate next payment</span>
-          <strong id="next-total">—</strong>
-        </div>
-        <div>
-          <span class="label">Total balance</span>
-          <strong id="balance-total">—</strong>
-        </div>
-      </div>
     </section>
   </main>
+  <div class="demo-dock" aria-label="Demo controls">
+    <div class="demo-tools">
+      <button class="demo-link" type="button" id="demo-full-restore">Full Restore</button>
+    </div>
+  </div>
   <script src="pad.js"></script>
 </body>
 </html>
