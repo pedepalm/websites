@@ -685,3 +685,77 @@ tbody tr:nth-child(even) {
     margin-top: 16px;
   }
 }
+
+.theme-switch {
+  font-size: 14px;
+  color: inherit;
+}
+
+.theme-switch input:checked + .demo-login-track {
+  background: #0057B8;
+}
+
+.theme-switch input:focus-visible + .demo-login-track {
+  outline-color: #0057B8;
+}
+
+html.dark body {
+  background: #2b2b2b;
+  color: #fff;
+}
+
+html.dark .box {
+  background: #000;
+  border-color: #fff;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea,
+html.dark .pad-controls select,
+html.dark button:not(.demo-link):not(.icon):not(.photo-button) {
+  background: #111;
+  color: #fff;
+  border-color: #555;
+}
+
+html.dark .store,
+html.dark .label,
+html.dark th,
+html.dark button.icon:disabled {
+  color: #4d9bff;
+}
+
+html.dark button.icon {
+  color: #bbb;
+}
+
+html.dark button.icon:hover,
+html.dark button.icon:focus-visible {
+  color: #4d9bff;
+  background: #10243d;
+}
+
+html.dark tbody tr:nth-child(even) {
+  background: #1c1c1c;
+}
+
+html.dark .totals {
+  background: #1f1f1f;
+}
+
+html.dark .panel {
+  background: #0d0d0d;
+  border-color: #444;
+  color: #fff;
+}
+
+html.dark .brand {
+  padding: 8px 14px 8px 22px;
+  background: #fff;
+  border-radius: 18px;
+}
+
+html.dark .theme-switch {
+  color: #1a1a1a;
+}

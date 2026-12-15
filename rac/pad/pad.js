@@ -804,6 +804,17 @@
   load();
   restart();
 
+  const darkToggle = document.querySelector("#dark-mode");
+  if (darkToggle) {
+    darkToggle.checked = document.documentElement.classList.contains("dark");
+    darkToggle.addEventListener("change", () => {
+      document.documentElement.classList.toggle("dark", darkToggle.checked);
+      try {
+        localStorage.setItem("racpad-theme", darkToggle.checked ? "dark" : "light");
+      } catch {}
+    });
+  }
+
   function onClick(selector, handler) {
     const element = document.querySelector(selector);
     if (element) element.addEventListener("click", () => handler(element));

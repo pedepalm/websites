@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="pad.css">
+  <script>try { if (localStorage.getItem("racpad-theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}</script>
 </head>
 <body>
   <header>
@@ -30,6 +31,7 @@
       </div>
     </div>
     <div class="brand">
+      <label class="demo-login-switch theme-switch"><span>Dark mode</span><input type="checkbox" id="dark-mode" role="switch"><span class="demo-login-track" aria-hidden="true"><span class="demo-login-knob"></span></span></label>
       <h1><span>RAC</span>Pad</h1>
       <img class="logo" src="../images/racpad-logo.png" alt="">
     </div>
