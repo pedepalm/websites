@@ -1,8 +1,8 @@
 (function () {
   const model = document.body.getAttribute("data-model") || "";
-  const cash = document.querySelector("#cash-price");
-  const weekly = document.querySelector("#weekly-price");
-  if (!model || !cash || !weekly) return;
+  const rentToOwn = document.querySelector("#rto-price");
+  const leaseToOwn = document.querySelector("#lto-price");
+  if (!model || !rentToOwn || !leaseToOwn) return;
 
   function money(value) {
     if (value == null || value === "") return "";
@@ -16,10 +16,10 @@
   })
     .then((response) => response.json())
     .then((data) => {
-      const cashText = money(data && data.cash);
-      const weeklyText = money(data && data.weekly);
-      if (cashText) cash.textContent = cashText;
-      if (weeklyText) weekly.textContent = weeklyText;
+      const rentText = money(data && data.rentToOwn);
+      const leaseText = money(data && data.leaseToOwn);
+      if (rentText) rentToOwn.textContent = rentText;
+      if (leaseText) leaseToOwn.textContent = leaseText;
     })
     .catch(() => {});
 })();

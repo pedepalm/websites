@@ -3,12 +3,13 @@ body {
   background: #f4f4f4;
   color: #1a1a1a;
   font-family: "Segoe UI", sans-serif;
+  font-size: 20px;
 }
 
 header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 24px;
   padding: 16px 24px 4px;
 }
@@ -16,7 +17,7 @@ header {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 30px;
 }
 
 h1 {
@@ -24,7 +25,7 @@ h1 {
   font-family: "Nunito", "Segoe UI", sans-serif;
   font-style: italic;
   font-weight: 900;
-  font-size: 24px;
+  font-size: 72px;
   letter-spacing: -0.02em;
   line-height: 1;
   color: #c3453b;
@@ -37,24 +38,27 @@ h1 span {
 .logo {
   display: block;
   width: auto;
-  height: 32px;
+  height: 96px;
 }
-
-.agreement-number {
+.agreement-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
   margin: 0;
-  color: #e31937;
-  font-size: 30px;
-  font-weight: 800;
   line-height: 1;
 }
 
-.store {
-  margin: 4px 0 0;
-  font-size: 14px;
+.agreement-number {
+  color: #e31937;
+  font-size: 34px;
+  font-weight: 800;
 }
 
-header .label {
-  font-size: 11px;
+.store {
+  color: #0057B8;
+  font-size: 24px;
+  font-weight: 700;
 }
 
 main {
@@ -65,32 +69,33 @@ main {
   margin-top: 16px;
   padding: 16px;
   background: #fff;
-  border: 1px solid #e4e4e4;
-  border-radius: 12px;
+  border: 3px solid #000;
+  border-radius: 6px;
+}
+
+.customer-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 56px;
+  align-items: start;
 }
 
 h2 {
   margin: 0 0 12px;
-  font-size: 18px;
-}
-
-.phone-id {
-  margin: 0 0 14px;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 24px;
 }
 
 .label {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0057B8;
 }
 
 .field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0 0 10px;
 }
 
@@ -99,10 +104,16 @@ h2 {
   margin: 0;
 }
 
-.grid {
+.details {
   display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.name-grid {
+  grid-column: span 2;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 24px;
+  gap: 4px 56px;
 }
 
 .actions,
@@ -110,6 +121,10 @@ h2 {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+.row-actions {
+  gap: 10px;
 }
 
 button,
@@ -134,7 +149,24 @@ button.primary {
 }
 
 button.icon {
-  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #777;
+}
+
+button.icon:hover,
+button.icon:focus-visible {
+  color: #0057B8;
+  background: #eef4fb;
+}
+
+button.icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 input,
@@ -171,41 +203,91 @@ th,
 td {
   padding: 8px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   font-weight: 400;
 }
 
 th {
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0057B8;
 }
 
 tbody tr:nth-child(even) {
   background: #f7f7f7;
 }
 
+.photo-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
 .product-photo {
-  width: 64px;
-  height: 64px;
+  display: block;
+  width: 96px;
+  height: 96px;
   object-fit: contain;
   background: #fff;
   border-radius: 6px;
 }
 
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.82);
+  cursor: zoom-out;
+}
+
+.lightbox img {
+  max-width: 80vw;
+  max-height: 80vh;
+  width: 80vw;
+  height: 80vh;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.lightbox button {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  font-size: 20px;
+}
+
 .totals {
   display: flex;
-  gap: 32px;
-  margin-top: 16px;
+  justify-content: center;
+  gap: 72px;
+  width: fit-content;
+  margin: 44px auto 0;
+  padding: 16px 40px;
+  background: #e0e0e0;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.totals .label {
+  font-size: 22px;
 }
 
 .totals strong {
   display: block;
   margin-top: 4px;
-  font-size: 22px;
+  color: #e31937;
+  font-size: 30px;
+  font-weight: 800;
 }
 
 .status {
+  margin: 0;
   min-height: 1.2em;
   color: #9b1c1c;
 }
@@ -229,11 +311,23 @@ tbody tr:nth-child(even) {
 
 .panel h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .panel .body {
   padding: 0 12px 12px;
+}
+
+.panel textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 1400px) {
+  .customer-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 800px) {
@@ -243,10 +337,14 @@ tbody tr:nth-child(even) {
     padding-right: 16px;
   }
 
-  .grid,
+  .customer-columns,
   .totals,
   header {
     display: block;
+  }
+
+  .name-grid {
+    grid-template-columns: auto auto;
   }
 
   .brand {

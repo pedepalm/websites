@@ -11,11 +11,10 @@
 </head>
 <body>
   <header>
-    <div>
-      <span class="label">Agreement</span>
-      <p class="agreement-number" id="agreement-number">—</p>
-      <p class="store">for store <span id="store-id">—</span></p>
-    </div>
+    <p class="agreement-title">
+      <span class="agreement-number">Agreement <span id="agreement-number">—</span></span>
+      <span class="store">for store <span id="store-id">—</span></span>
+    </p>
     <div class="brand">
       <h1><span>RAC</span>Pad</h1>
       <img class="logo" src="../images/racpad-logo.png" alt="">
@@ -24,31 +23,35 @@
   <main>
     <p class="status" id="status" role="status"></p>
 
-    <section class="box" aria-label="Customer">
+    <section class="box customer" aria-label="Customer">
       <h2>Customer</h2>
-      <p class="phone-id" id="phone-id">—</p>
-      <div class="grid" id="customer-fields"></div>
-      <div class="field">
-        <span class="label">Spending range low</span>
-        <p id="range-low">—</p>
-      </div>
-      <div class="field">
-        <span class="label">Spending range high</span>
-        <p id="range-high">—</p>
-      </div>
-      <div class="field">
-        <span class="label">Models viewed</span>
-        <div class="models" id="models"></div>
-      </div>
-      <div class="field">
-        <label>Other agreements
-          <select id="other-agreements"></select>
-        </label>
-      </div>
-      <div class="actions">
-        <button type="button" id="open-transcript">Transcript</button>
-        <button type="button" id="open-summary">Transcript summary</button>
-        <button type="button" class="primary" id="save-customer">Save</button>
+      <div class="customer-columns">
+        <div class="details name-grid" id="customer-fields"></div>
+        <div class="details">
+          <div>
+            <span class="label">Spending range low</span>
+            <div class="field"><p id="range-low">—</p></div>
+          </div>
+          <div>
+            <span class="label">Spending range high</span>
+            <div class="field"><p id="range-high">—</p></div>
+          </div>
+          <div>
+            <span class="label">Models viewed</span>
+            <div class="field models" id="models"></div>
+          </div>
+        </div>
+        <div class="details">
+          <div>
+            <label class="label" for="other-agreements">Other agreements</label>
+            <div class="field"><select id="other-agreements"></select></div>
+          </div>
+          <div class="actions">
+            <button type="button" id="open-transcript">Last Transcript</button>
+            <button type="button" id="open-summary">Last Transcript Summary</button>
+            <button type="button" class="primary" id="save-customer">Save</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -89,16 +92,15 @@
         </thead>
         <tbody id="financial-rows"></tbody>
       </table>
-    </section>
-
-    <section class="totals" aria-label="Totals">
-      <div>
-        <span class="label">Aggregate next payment</span>
-        <strong id="next-total">—</strong>
-      </div>
-      <div>
-        <span class="label">Total balance</span>
-        <strong id="balance-total">—</strong>
+      <div class="totals" aria-label="Totals">
+        <div>
+          <span class="label">Aggregate next payment</span>
+          <strong id="next-total">—</strong>
+        </div>
+        <div>
+          <span class="label">Total balance</span>
+          <strong id="balance-total">—</strong>
+        </div>
       </div>
     </section>
   </main>

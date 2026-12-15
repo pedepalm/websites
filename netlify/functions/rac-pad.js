@@ -15,6 +15,7 @@ const CUSTOMER_ALIASES = {
   state: ["state"],
   zip: ["zip", "zipcode", "postalcode"],
   phone: ["phone", "phonenumber", "mobile"],
+  language: ["languagepreference", "preferredlanguage", "language"],
   transcript: ["aitranscript", "transcript"],
   summary: ["aisummary", "transcriptsummary", "summary", "transcript summary"],
   rangeLow: ["rangelow", "rangelowmonthly", "spendingrangelow"],
@@ -50,8 +51,8 @@ const INVENTORY_ALIASES = {
   model: ["modelnumber", "model", "modelno"],
   store: ["storeid", "store", "storedid"],
   qty: ["qty", "quantity", "count", "onhand", "inventory"],
-  cash: ["cashprice", "cash", "cash amount"],
-  weekly: ["weeklyprice", "weekly", "weeklyrate", "weekly amount"]
+  rentToOwn: ["basertocost", "rtocost", "renttoown"],
+  leaseToOwn: ["baseltocost", "ltocost", "leasetoown"]
 };
 
 const CUSTOMER_LIMITS = {
@@ -61,6 +62,7 @@ const CUSTOMER_LIMITS = {
   city: 80,
   state: 40,
   zip: 12,
+  phone: 40,
   transcript: 8000,
   summary: 4000
 };
@@ -213,10 +215,10 @@ function inventoryCount(rows, keys, model, store) {
 
 function priceFor(rows, keys, model) {
   const row = rows.find((item) => sameText(plain(field(item.fields, keys.model), 40), model));
-  if (!row) return { cash: null, weekly: null };
+  if (!row) return { rentToOwn: null, leaseToOwn: null };
   return {
-    cash: moneyNumber(field(row.fields, keys.cash)),
-    weekly: moneyNumber(field(row.fields, keys.weekly))
+    rentToOwn: moneyNumber(field(row.fields, keys.rentToOwn)),
+    leaseToOwn: moneyNumber(field(row.fields, keys.leaseToOwn))
   };
 }
 
@@ -313,6 +315,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
     state: lineKeys.state || "",
     zip: lineKeys.zip || "",
     phone: lineKeys.phone || "",
+    language: lineKeys.language || "",
     transcript: lineKeys.transcript || "",
     summary: lineKeys.summary || "",
     rangeLow: lineKeys.rangeLow || "",
@@ -346,6 +349,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
       city: read("city", 80),
       state: read("state", 40),
       zip: read("zip", 12),
+      language: read("language", 40),
       transcript: read("transcript", 8000),
       summary: read("summary", 4000),
       rangeLow: read("rangeLow", 40),
@@ -402,7 +406,7 @@ exports.handler = async (event) => {
       if (!inventory.ok) return json(502, { error: "Could not load the price." });
       const keys = mapKeys(inventory.records, INVENTORY_ALIASES);
       const price = priceFor(inventory.records, keys, model);
-      return json(200, { model, cash: price.cash, weekly: price.weekly });
+      return json(200, { model, rentToOwn: price.rentToOwn, leaseToOwn: price.leaseToOwn });
     }
 
     let loggedIn = false;

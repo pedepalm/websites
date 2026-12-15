@@ -2,7 +2,6 @@
   const status = document.querySelector("#status");
   const agreementNumber = document.querySelector("#agreement-number");
   const storeId = document.querySelector("#store-id");
-  const phoneId = document.querySelector("#phone-id");
   const customerFields = document.querySelector("#customer-fields");
   const rangeLow = document.querySelector("#range-low");
   const rangeHigh = document.querySelector("#range-high");
@@ -19,7 +18,8 @@
     ["address", "Street"],
     ["city", "City"],
     ["state", "State"],
-    ["zip", "ZIP"]
+    ["zip", "ZIP"],
+    ["phone", "Phone"]
   ];
   const drafts = {};
   let board = null;
@@ -44,6 +44,42 @@
     return /^[A-Za-z0-9-]{1,40}$/.test(value) ? value : "";
   }
 
+  function pencilButton() {
+    const pencil = document.createElement("button");
+    pencil.type = "button";
+    pencil.className = "icon";
+    pencil.title = "Edit";
+    pencil.setAttribute("aria-label", "Edit");
+    pencil.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    return pencil;
+  }
+
+  function openLightbox(src, alt) {
+    const overlay = document.createElement("div");
+    overlay.className = "lightbox";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", alt);
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = alt;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close";
+    function dismiss() {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(event) {
+      if (event.key === "Escape") dismiss();
+    }
+    overlay.addEventListener("click", dismiss);
+    document.addEventListener("keydown", onKey);
+    overlay.append(image, close);
+    document.body.append(overlay);
+    close.focus();
+  }
+
   function fieldNode(name, label) {
     const wrap = document.createElement("div");
     const caption = document.createElement("span");
@@ -53,10 +89,8 @@
     row.className = "field";
     const value = document.createElement("p");
     value.textContent = text(drafts[name]);
-    const pencil = document.createElement("button");
-    pencil.type = "button";
-    pencil.className = "icon";
-    pencil.textContent = "Pencil";
+    const pencil = pencilButton();
+    pencil.setAttribute("aria-label", "Edit " + label);
     pencil.addEventListener("click", () => {
       const input = document.createElement("input");
       input.value = drafts[name] || "";
@@ -73,7 +107,6 @@
 
   function renderCustomer() {
     const customer = board.customer || {};
-    phoneId.textContent = text(customer.phone);
     rangeLow.textContent = text(customer.rangeLow);
     rangeHigh.textContent = text(customer.rangeHigh);
     customerFields.replaceChildren();
@@ -81,14 +114,18 @@
       if (!Object.prototype.hasOwnProperty.call(drafts, name)) drafts[name] = customer[name] || "";
       customerFields.append(fieldNode(name, label));
     });
-    const phoneWrap = document.createElement("div");
-    const phoneLabel = document.createElement("span");
-    phoneLabel.className = "label";
-    phoneLabel.textContent = "Phone";
-    const phoneValue = document.createElement("p");
-    phoneValue.textContent = text(customer.phone);
-    phoneWrap.append(phoneLabel, phoneValue);
-    customerFields.append(phoneWrap);
+    const languageWrap = document.createElement("div");
+    const languageLabel = document.createElement("span");
+    languageLabel.className = "label";
+    languageLabel.textContent = "Preferred Language";
+    const languageRow = document.createElement("div");
+    languageRow.className = "field";
+    const languageValue = document.createElement("p");
+    const language = String(customer.language || "");
+    languageValue.textContent = text(language.charAt(0).toUpperCase() + language.slice(1));
+    languageRow.append(languageValue);
+    languageWrap.append(languageLabel, languageRow);
+    customerFields.append(languageWrap);
     models.replaceChildren();
     (customer.models || []).forEach((model) => {
       const link = document.createElement("a");
@@ -114,14 +151,20 @@
   }
 
   function productImage(model) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "photo-button";
+    button.setAttribute("aria-label", "View larger photo of " + model);
     const image = document.createElement("img");
     image.className = "product-photo";
     image.alt = "";
     image.src = "/rac/images/" + encodeURIComponent(model) + "-good.jpg";
     image.addEventListener("error", () => {
-      image.remove();
+      button.remove();
     });
-    return image;
+    button.addEventListener("click", () => openLightbox(image.src, model));
+    button.append(image);
+    return button;
   }
 
   function renderLines() {
@@ -136,12 +179,12 @@
       const photoCell = document.createElement("td");
       if (line.model) photoCell.append(productImage(line.model));
       const returnedCell = document.createElement("td");
+      const returnedWrap = document.createElement("div");
+      returnedWrap.className = "row-actions";
       const returnedText = document.createElement("span");
       returnedText.textContent = line.returned ? "Yes" : "No";
-      const pencil = document.createElement("button");
-      pencil.type = "button";
-      pencil.className = "icon";
-      pencil.textContent = "Pencil";
+      const pencil = pencilButton();
+      pencil.setAttribute("aria-label", "Edit returned");
       pencil.addEventListener("click", () => {
         const select = document.createElement("select");
         ["No", "Yes"].forEach((choice) => {
@@ -156,9 +199,10 @@
         save.className = "primary";
         save.textContent = "Save";
         save.addEventListener("click", () => saveReturned(line.recordId, select.value === "Yes"));
-        returnedCell.replaceChildren(select, save);
+        returnedWrap.replaceChildren(select, save);
       });
-      returnedCell.append(returnedText, pencil);
+      returnedWrap.append(returnedText, pencil);
+      returnedCell.append(returnedWrap);
       [photoCell, line.pid, line.model, String(line.inventory), line.deliveryStatus, line.deliveryDate, line.deliveryTime].forEach((value, index) => {
         if (index === 0) {
           agreementRow.append(photoCell);
@@ -238,6 +282,7 @@
           city: drafts.city || "",
           state: drafts.state || "",
           zip: drafts.zip || "",
+          phone: drafts.phone || "",
           transcript: drafts.transcript || "",
           summary: drafts.summary || ""
         }
@@ -246,9 +291,10 @@
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       showStatus(data.error || "Could not save.");
-      return;
+      return false;
     }
     await load();
+    return true;
   }
 
   async function saveReturned(recordId, returned) {
@@ -285,17 +331,26 @@
     body.className = "body";
     const value = document.createElement("p");
     value.textContent = drafts[key] || "—";
-    const pencil = document.createElement("button");
-    pencil.type = "button";
-    pencil.textContent = "Pencil";
+    const pencil = pencilButton();
+    pencil.setAttribute("aria-label", "Edit " + title);
     pencil.addEventListener("click", () => {
       const area = document.createElement("textarea");
       area.value = drafts[key] || "";
       area.addEventListener("input", () => {
         drafts[key] = area.value;
       });
-      body.replaceChild(area, value);
-      pencil.hidden = true;
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "primary";
+      save.textContent = "Save";
+      save.addEventListener("click", async () => {
+        const saved = area.value;
+        if (!(await saveCustomer())) return;
+        value.textContent = saved || "—";
+        pencil.hidden = false;
+        body.replaceChildren(value, pencil);
+      });
+      body.replaceChildren(area, save);
     });
     body.append(value, pencil);
     panel.append(head, body);
@@ -322,8 +377,8 @@
   }
 
   document.querySelector("#save-customer").addEventListener("click", saveCustomer);
-  document.querySelector("#open-transcript").addEventListener("click", () => openPanel("Transcript", "transcript"));
-  document.querySelector("#open-summary").addEventListener("click", () => openPanel("Transcript summary", "summary"));
+  document.querySelector("#open-transcript").addEventListener("click", () => openPanel("Last Transcript", "transcript"));
+  document.querySelector("#open-summary").addEventListener("click", () => openPanel("Last Transcript Summary", "summary"));
   otherAgreements.addEventListener("change", () => {
     const next = otherAgreements.value;
     if (!next || !board || next === board.agreement) return;
