@@ -1,0 +1,460 @@
+/* RACPad agreement board and public product prices. The Airtable token stays on the server. */
+const { demoConfig } = require("../lib/airtable-demos");
+const { siteLoggedIn } = require("../lib/login");
+
+const AGREEMENT = /^[A-Za-z0-9-]{1,40}$/;
+const MODEL = /^[A-Za-z0-9]{3,40}$/;
+const RECORD = /^rec[A-Za-z0-9]{14}$/;
+const OFFSET = /^[A-Za-z0-9+/_.-]{1,200}$/;
+
+const CUSTOMER_ALIASES = {
+  first: ["first", "firstname", "firstName"],
+  last: ["last", "lastname", "lastName"],
+  address: ["address", "street", "streetaddress"],
+  city: ["city"],
+  state: ["state"],
+  zip: ["zip", "zipcode", "postalcode"],
+  phone: ["phone", "phonenumber", "mobile"],
+  transcript: ["transcript"],
+  summary: ["transcriptsummary", "summary", "transcript summary"],
+  rangeLow: ["rangelow", "spendingrangelow"],
+  rangeHigh: ["rangehigh", "spendingrangehigh"],
+  websiteNav: ["websitenav", "website nav"]
+};
+
+const LINE_ALIASES = {
+  agreement: ["agreementnumber", "agreement", "agreementno", "agreement id"],
+  store: ["storeid", "store", "storedid"],
+  phone: ["phone", "phonenumber", "mobile"],
+  customer: ["customer", "customerid"],
+  pid: ["pid", "productid", "product"],
+  model: ["modelnumber", "model", "modelno"],
+  deliveryStatus: ["deliverystatus", "delivery status", "status"],
+  deliveryDate: ["deliverydate", "delivery date"],
+  deliveryTime: ["deliverytime", "time", "delivery time"],
+  returned: ["returned"],
+  totalCost: ["totalcost", "total cost"],
+  balance: ["balance"],
+  rate: ["rate"],
+  schedule: ["paymentschedule", "payment schedule"],
+  nextAmount: ["nextpaymentamount", "next payment amount", "nextpayment"],
+  nextDate: ["nextpaymentdate", "next payment date"],
+  extension: ["paymentextension", "payment extension", "extended"]
+};
+
+const INVENTORY_ALIASES = {
+  model: ["modelnumber", "model", "modelno"],
+  store: ["storeid", "store", "storedid"],
+  qty: ["qty", "quantity", "count", "onhand", "inventory"],
+  cash: ["cashprice", "cash", "cash amount"],
+  weekly: ["weeklyprice", "weekly", "weeklyrate", "weekly amount"]
+};
+
+const CUSTOMER_LIMITS = {
+  first: 80,
+  last: 80,
+  address: 160,
+  city: 80,
+  state: 40,
+  zip: 12,
+  transcript: 8000,
+  summary: 4000
+};
+
+function json(statusCode, payload) {
+  return {
+    statusCode,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    body: JSON.stringify(payload)
+  };
+}
+
+function norm(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function pickKey(keys, aliases) {
+  const wanted = new Set(aliases.map(norm));
+  return keys.find((key) => wanted.has(norm(key))) || "";
+}
+
+function keysOf(records) {
+  const keys = new Set();
+  records.forEach((record) => {
+    Object.keys(record.fields || {}).forEach((key) => keys.add(key));
+  });
+  return [...keys];
+}
+
+function plain(value, limit) {
+  if (value == null || value === "") return "";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) return plain(value[0], limit);
+  if (typeof value === "object") return plain(value.name || value.text || "", limit);
+  return String(value).replace(/[\u0000-\u001F]/g, "").trim().slice(0, limit);
+}
+
+function numberOf(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) return Number(value.trim());
+  return null;
+}
+
+function field(fields, key) {
+  if (!key) return undefined;
+  return fields ? fields[key] : undefined;
+}
+
+function requestBody(event) {
+  if (event.body == null) return null;
+  const text = event.isBase64Encoded
+    ? Buffer.from(event.body, "base64").toString("utf8")
+    : event.body;
+  try {
+    const data = JSON.parse(text || "{}");
+    return data && typeof data === "object" && !Array.isArray(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function airtable(token, url, options = {}) {
+  const response = await fetch(url, {
+    method: options.method || "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    signal: AbortSignal.timeout(8000)
+  });
+  const text = await response.text().catch(() => "");
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  return { ok: response.ok, data };
+}
+
+async function listAll(token, base, table) {
+  const records = [];
+  let offset = "";
+  const root = `https://api.airtable.com/v0/${encodeURIComponent(base)}/${encodeURIComponent(table)}`;
+  for (let page = 0; page < 20; page += 1) {
+    const params = new URLSearchParams();
+    params.set("pageSize", "100");
+    if (offset) params.set("offset", offset);
+    const result = await airtable(token, `${root}?${params.toString()}`);
+    if (!result.ok || !result.data) return { ok: false, records: [] };
+    const batch = Array.isArray(result.data.records) ? result.data.records : [];
+    batch.forEach((record) => {
+      if (record && RECORD.test(record.id) && record.fields && typeof record.fields === "object") {
+        records.push({ id: record.id, fields: record.fields });
+      }
+    });
+    const next = typeof result.data.offset === "string" ? result.data.offset : "";
+    if (!next || !OFFSET.test(next)) break;
+    offset = next;
+  }
+  return { ok: true, records };
+}
+
+function mapKeys(records, aliases) {
+  const keys = keysOf(records);
+  const mapped = {};
+  Object.entries(aliases).forEach(([name, choices]) => {
+    mapped[name] = pickKey(keys, choices);
+  });
+  return mapped;
+}
+
+function sameText(left, right) {
+  return norm(left) === norm(right) && norm(left) !== "";
+}
+
+function delivered(status) {
+  const text = norm(status);
+  if (!text || text.includes("notdelivered") || text.includes("undelivered")) return false;
+  return text.includes("delivered");
+}
+
+function moneyNumber(value) {
+  const number = numberOf(value);
+  if (number != null) return number;
+  const match = String(value || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+  return match ? Number(match[0]) : null;
+}
+
+function inventoryCount(rows, keys, model, store) {
+  let count = 0;
+  let sawQty = false;
+  rows.forEach((row) => {
+    const rowModel = plain(field(row.fields, keys.model), 40);
+    const rowStore = plain(field(row.fields, keys.store), 40);
+    if (!sameText(rowModel, model)) return;
+    if (store && rowStore && !sameText(rowStore, store)) return;
+    const qty = numberOf(field(row.fields, keys.qty));
+    if (qty != null) {
+      sawQty = true;
+      count += qty;
+    } else {
+      count += 1;
+    }
+  });
+  return sawQty || count ? count : 0;
+}
+
+function priceFor(rows, keys, model) {
+  const row = rows.find((item) => sameText(plain(field(item.fields, keys.model), 40), model));
+  if (!row) return { cash: null, weekly: null };
+  return {
+    cash: moneyNumber(field(row.fields, keys.cash)),
+    weekly: moneyNumber(field(row.fields, keys.weekly))
+  };
+}
+
+function modelsFrom(value) {
+  const chunks = [];
+  const visit = (item) => {
+    if (Array.isArray(item)) {
+      item.forEach(visit);
+      return;
+    }
+    String(item || "").split(/[^A-Za-z0-9]+/).forEach((part) => {
+      if (MODEL.test(part)) chunks.push(part);
+    });
+  };
+  visit(value);
+  return [...new Set(chunks)];
+}
+
+function customerMatch(customers, customerKeys, line, lineKeys) {
+  const phone = plain(field(line.fields, lineKeys.phone), 40);
+  const link = field(line.fields, lineKeys.customer);
+  const linkId = Array.isArray(link) ? link.find((item) => RECORD.test(item)) : "";
+  return customers.find((row) => {
+    if (linkId && row.id === linkId) return true;
+    return phone && sameText(plain(field(row.fields, customerKeys.phone), 40), phone);
+  }) || null;
+}
+
+function lineView(row, keys, inventory, inventoryKeys, store) {
+  const model = plain(field(row.fields, keys.model), 40);
+  const status = plain(field(row.fields, keys.deliveryStatus), 80);
+  const extension = field(row.fields, keys.extension);
+  return {
+    recordId: row.id,
+    pid: plain(field(row.fields, keys.pid), 40),
+    model,
+    deliveryStatus: status,
+    deliveryDate: plain(field(row.fields, keys.deliveryDate), 40),
+    deliveryTime: delivered(status) ? "" : plain(field(row.fields, keys.deliveryTime), 40),
+    returned: field(row.fields, keys.returned) === true || norm(field(row.fields, keys.returned)) === "yes" || norm(field(row.fields, keys.returned)) === "true",
+    inventory: inventoryCount(inventory, inventoryKeys, model, store),
+    totalCost: moneyNumber(field(row.fields, keys.totalCost)),
+    balance: moneyNumber(field(row.fields, keys.balance)),
+    rate: plain(field(row.fields, keys.rate), 40),
+    schedule: plain(field(row.fields, keys.schedule), 40),
+    nextAmount: moneyNumber(field(row.fields, keys.nextAmount)),
+    nextDate: plain(field(row.fields, keys.nextDate), 40),
+    extended: extension === true || norm(extension) === "yes" || norm(extension) === "true"
+  };
+}
+
+function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inventory, inventoryKeys) {
+  const matches = lines.filter((row) => sameText(plain(field(row.fields, lineKeys.agreement), 40), agreement));
+  if (!matches.length) return null;
+  const first = matches[0];
+  const store = plain(field(first.fields, lineKeys.store), 40);
+  const customer = customerMatch(customers, customerKeys, first, lineKeys);
+  const customerFields = customer ? customer.fields : first.fields;
+  const customerKeySource = customer ? customerKeys : {
+    first: lineKeys.first || "",
+    last: lineKeys.last || "",
+    address: lineKeys.address || "",
+    city: lineKeys.city || "",
+    state: lineKeys.state || "",
+    zip: lineKeys.zip || "",
+    phone: lineKeys.phone || "",
+    transcript: lineKeys.transcript || "",
+    summary: lineKeys.summary || "",
+    rangeLow: lineKeys.rangeLow || "",
+    rangeHigh: lineKeys.rangeHigh || "",
+    websiteNav: lineKeys.websiteNav || ""
+  };
+  const read = (name, limit) => {
+    const fromCustomer = plain(field(customerFields, customerKeySource[name]), limit);
+    if (fromCustomer) return fromCustomer;
+    return plain(field(first.fields, lineKeys[name]), limit);
+  };
+  const phone = read("phone", 40);
+  const agreementNumbers = new Set();
+  lines.forEach((row) => {
+    const rowPhone = plain(field(row.fields, lineKeys.phone), 40);
+    const rowCustomer = customerMatch(customers, customerKeys, row, lineKeys);
+    const sameCustomer = (customer && rowCustomer && rowCustomer.id === customer.id)
+      || (phone && rowPhone && sameText(rowPhone, phone));
+    const number = plain(field(row.fields, lineKeys.agreement), 40);
+    if (sameCustomer && number && !sameText(number, agreement)) agreementNumbers.add(number);
+  });
+  return {
+    agreement,
+    store,
+    customerId: customer ? customer.id : "",
+    customer: {
+      phone,
+      first: read("first", 80),
+      last: read("last", 80),
+      address: read("address", 160),
+      city: read("city", 80),
+      state: read("state", 40),
+      zip: read("zip", 12),
+      transcript: read("transcript", 8000),
+      summary: read("summary", 4000),
+      rangeLow: read("rangeLow", 40),
+      rangeHigh: read("rangeHigh", 40),
+      models: modelsFrom(field(customerFields, customerKeySource.websiteNav)).length
+        ? modelsFrom(field(customerFields, customerKeySource.websiteNav))
+        : modelsFrom(field(first.fields, lineKeys.websiteNav))
+    },
+    otherAgreements: [...agreementNumbers].sort(),
+    lines: matches.map((row) => lineView(row, lineKeys, inventory, inventoryKeys, store))
+  };
+}
+
+function learnLineKeys(records) {
+  const keys = mapKeys(records, LINE_ALIASES);
+  const customerKeys = mapKeys(records, CUSTOMER_ALIASES);
+  return { ...keys, ...customerKeys, agreement: keys.agreement, store: keys.store, phone: keys.phone || customerKeys.phone };
+}
+
+function cleanCustomer(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const cleaned = {};
+  Object.keys(CUSTOMER_LIMITS).forEach((name) => {
+    if (!Object.prototype.hasOwnProperty.call(input, name)) return;
+    cleaned[name] = plain(input[name], CUSTOMER_LIMITS[name]);
+  });
+  return cleaned;
+}
+
+function returnedWrite(current, yes) {
+  if (typeof current === "boolean") return yes;
+  if (typeof current === "number") return yes ? 1 : 0;
+  const text = String(current ?? "");
+  if (text === "" || /^yes$/i.test(text) || /^no$/i.test(text)) return yes ? "Yes" : "No";
+  return yes ? "true" : "false";
+}
+
+async function patchRecord(token, base, table, id, fields) {
+  const url = `https://api.airtable.com/v0/${encodeURIComponent(base)}/${encodeURIComponent(table)}/${id}`;
+  return airtable(token, url, { method: "PATCH", body: { fields } });
+}
+
+exports.handler = async (event) => {
+  try {
+    if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: { "Cache-Control": "no-store" } };
+    const config = demoConfig("rac");
+    if (!config || !config.configured) return json(503, { error: "RACPad is not available." });
+
+    const query = event.queryStringParameters || {};
+    const model = String(query.model || "").trim();
+    if (event.httpMethod === "GET" && model) {
+      if (!MODEL.test(model)) return json(400, { error: "Unknown model." });
+      const inventory = await listAll(config.token, config.base, config.tables.inventory);
+      if (!inventory.ok) return json(502, { error: "Could not load the price." });
+      const keys = mapKeys(inventory.records, INVENTORY_ALIASES);
+      const price = priceFor(inventory.records, keys, model);
+      return json(200, { model, cash: price.cash, weekly: price.weekly });
+    }
+
+    let loggedIn = false;
+    try {
+      loggedIn = await siteLoggedIn(event);
+    } catch {
+      loggedIn = false;
+    }
+    if (!loggedIn) return json(401, { error: "Login required." });
+
+    const agreementQuery = String(query.agreement || "").trim();
+    if (event.httpMethod === "GET") {
+      if (!AGREEMENT.test(agreementQuery)) return json(400, { error: "Enter an agreement number." });
+      const loaded = await loadBoard(config, agreementQuery);
+      if (!loaded.ok) return json(502, { error: "Could not load the agreement." });
+      if (!loaded.board) return json(404, { error: "That agreement was not found." });
+      return json(200, loaded.board);
+    }
+
+    if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
+    const body = requestBody(event);
+    if (!body) return json(400, { error: "Invalid JSON." });
+    const agreement = String(body.agreement || "").trim();
+    if (!AGREEMENT.test(agreement)) return json(400, { error: "Enter an agreement number." });
+    const loaded = await loadBoard(config, agreement);
+    if (!loaded.ok) return json(502, { error: "Could not save." });
+    if (!loaded.board) return json(404, { error: "That agreement was not found." });
+
+    if (Object.prototype.hasOwnProperty.call(body, "returned")) {
+      const recordId = String(body.recordId || "");
+      if (!RECORD.test(recordId)) return json(400, { error: "That product was not found." });
+      const line = loaded.lines.find((row) => row.id === recordId);
+      if (!line) return json(404, { error: "That product was not found." });
+      const key = loaded.lineKeys.returned;
+      if (!key) return json(400, { error: "Returned cannot be saved." });
+      const yes = body.returned === true || norm(body.returned) === "yes" || norm(body.returned) === "true";
+      const written = await patchRecord(config.token, config.base, config.tables.agreements, recordId, {
+        [key]: returnedWrite(field(line.fields, key), yes)
+      });
+      if (!written.ok) return json(502, { error: "Could not save." });
+      return json(200, { ok: true });
+    }
+
+    const customer = cleanCustomer(body.customer);
+    if (!customer || !Object.keys(customer).length) return json(400, { error: "Nothing to save." });
+    const customerFields = {};
+    const lineFields = {};
+    Object.entries(customer).forEach(([name, value]) => {
+      if (loaded.customer && loaded.customerKeys[name]) customerFields[loaded.customerKeys[name]] = value;
+      else if (loaded.lineKeys[name]) lineFields[loaded.lineKeys[name]] = value;
+    });
+    if (!Object.keys(customerFields).length && !Object.keys(lineFields).length) {
+      return json(400, { error: "Nothing to save." });
+    }
+    if (loaded.customer && Object.keys(customerFields).length) {
+      const written = await patchRecord(config.token, config.base, config.tables.customers, loaded.customer.id, customerFields);
+      if (!written.ok) return json(502, { error: "Could not save." });
+    }
+    if (Object.keys(lineFields).length) {
+      for (const line of loaded.lines) {
+        const written = await patchRecord(config.token, config.base, config.tables.agreements, line.id, lineFields);
+        if (!written.ok) return json(502, { error: "Could not save." });
+      }
+    }
+    return json(200, { ok: true });
+  } catch {
+    return json(502, { error: "Could not load the agreement." });
+  }
+};
+
+async function loadBoard(config, agreement) {
+  const customers = await listAll(config.token, config.base, config.tables.customers);
+  const lines = await listAll(config.token, config.base, config.tables.agreements);
+  const inventory = await listAll(config.token, config.base, config.tables.inventory);
+  if (!customers.ok || !lines.ok || !inventory.ok) return { ok: false };
+  const customerKeys = mapKeys(customers.records, CUSTOMER_ALIASES);
+  const lineKeys = learnLineKeys(lines.records);
+  const inventoryKeys = mapKeys(inventory.records, INVENTORY_ALIASES);
+  const matches = lines.records.filter((row) => sameText(plain(field(row.fields, lineKeys.agreement), 40), agreement));
+  const customer = matches.length ? customerMatch(customers.records, customerKeys, matches[0], lineKeys) : null;
+  return {
+    ok: true,
+    customer,
+    lines: matches,
+    customerKeys,
+    lineKeys,
+    board: boardPayload(agreement, customers.records, customerKeys, lines.records, lineKeys, inventory.records, inventoryKeys)
+  };
+}

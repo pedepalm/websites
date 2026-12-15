@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RACPad</title>
+  <link rel="stylesheet" href="pad.css">
+</head>
+<body>
+  <header>
+    <div>
+      <span class="label">Agreement</span>
+      <p class="agreement-number" id="agreement-number">—</p>
+      <p class="store">for store <span id="store-id">—</span></p>
+    </div>
+    <div class="brand">
+      <h1><span>RAC</span>Pad</h1>
+      <div class="logo" aria-label="RAC">RAC</div>
+    </div>
+  </header>
+  <main>
+    <p class="status" id="status" role="status"></p>
+
+    <section class="box" aria-label="Customer">
+      <h2>Customer</h2>
+      <p class="phone-id" id="phone-id">—</p>
+      <div class="grid" id="customer-fields"></div>
+      <div class="field">
+        <span class="label">Spending range low</span>
+        <p id="range-low">—</p>
+      </div>
+      <div class="field">
+        <span class="label">Spending range high</span>
+        <p id="range-high">—</p>
+      </div>
+      <div class="field">
+        <span class="label">Models viewed</span>
+        <div class="models" id="models"></div>
+      </div>
+      <div class="field">
+        <label>Other agreements
+          <select id="other-agreements"></select>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="open-transcript">Transcript</button>
+        <button type="button" id="open-summary">Transcript summary</button>
+        <button type="button" class="primary" id="save-customer">Save</button>
+      </div>
+    </section>
+
+    <section class="box" aria-label="Agreement">
+      <h2>Agreement</h2>
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Product ID</th>
+            <th>Model</th>
+            <th>Inventory</th>
+            <th>Delivery status</th>
+            <th>Delivery date</th>
+            <th>Delivery time</th>
+            <th>Returned</th>
+          </tr>
+        </thead>
+        <tbody id="agreement-rows"></tbody>
+      </table>
+    </section>
+
+    <section class="box" aria-label="Financial">
+      <h2>Financial</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Product ID</th>
+            <th>Model</th>
+            <th>Total cost</th>
+            <th>Balance</th>
+            <th>Rate</th>
+            <th>Payment schedule</th>
+            <th>Next payment amount</th>
+            <th>Next payment date</th>
+            <th>Payment extension</th>
+          </tr>
+        </thead>
+        <tbody id="financial-rows"></tbody>
+      </table>
+    </section>
+
+    <section class="totals" aria-label="Totals">
+      <div>
+        <span class="label">Aggregate next payment</span>
+        <strong id="next-total">—</strong>
+      </div>
+      <div>
+        <span class="label">Total balance</span>
+        <strong id="balance-total">—</strong>
+      </div>
+    </section>
+  </main>
+  <script src="pad.js"></script>
+</body>
+</html>

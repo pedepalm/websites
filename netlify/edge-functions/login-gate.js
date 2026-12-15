@@ -11,7 +11,8 @@ const POLICIES = {
   "/cinemark": { login: "demo", mode: "switch" },
   "/webhooks": { login: "site", mode: "always" },
   // exact: /tiny/<code> is a public redirect and must not show this login.
-  "/tiny": { login: "site", mode: "always", exact: true }
+  "/tiny": { login: "site", mode: "always", exact: true },
+  "/rac/pad": { login: "site", mode: "always", exact: true }
 };
 
 const OPEN_PATHS = new Set([
@@ -25,7 +26,7 @@ function policyFor(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
   for (const [prefix, policy] of Object.entries(POLICIES)) {
     if (policy.exact) {
-      if (path === prefix) return policy;
+      if (path === prefix || path === `${prefix}/index.html`) return policy;
       continue;
     }
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return policy;

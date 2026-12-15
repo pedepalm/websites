@@ -26,6 +26,18 @@
   function = "login-gate"
   path = "/tiny/"
 
+[[edge_functions]]
+  function = "login-gate"
+  path = "/rac/pad"
+
+[[edge_functions]]
+  function = "login-gate"
+  path = "/rac/pad/"
+
+[[edge_functions]]
+  function = "login-gate"
+  path = "/rac/pad/*"
+
 # Public short links. Exact /tiny and /tiny/ stay on the login gate above.
 [[edge_functions]]
   function = "tiny-redirect"

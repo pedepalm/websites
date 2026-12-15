@@ -1,0 +1,254 @@
+body {
+  margin: 0;
+  background: #f4f4f4;
+  color: #1a1a1a;
+  font-family: "Segoe UI", sans-serif;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px 28px 8px;
+}
+
+.brand {
+  text-align: right;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-family: "Arial Black", Impact, sans-serif;
+  font-style: italic;
+  font-size: 42px;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+h1 span {
+  color: #e31937;
+}
+
+.logo {
+  display: inline-block;
+  padding: 8px 14px 10px;
+  background: #e31937;
+  color: #fff;
+  font-family: "Arial Black", Impact, sans-serif;
+  font-style: italic;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.agreement-number {
+  margin: 0;
+  color: #e31937;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.store {
+  margin: 8px 0 0;
+  font-size: 18px;
+}
+
+main {
+  padding: 8px 28px 32px;
+}
+
+.box {
+  margin-top: 16px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 12px;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.phone-id {
+  margin: 0 0 14px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.field p,
+.field a {
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 24px;
+}
+
+.actions,
+.row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  padding: 8px 12px;
+  border: 1px solid #c8c8c8;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+button.primary {
+  background: #1a1a1a;
+  color: #fff;
+  border-color: #1a1a1a;
+}
+
+button.icon {
+  padding: 4px 8px;
+}
+
+input,
+select,
+textarea {
+  width: min(100%, 420px);
+  padding: 8px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+textarea {
+  min-height: 140px;
+}
+
+.models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.models a {
+  color: #e31937;
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+th {
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+}
+
+tbody tr:nth-child(even) {
+  background: #f7f7f7;
+}
+
+.product-photo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.totals {
+  display: flex;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.totals strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
+}
+
+.status {
+  min-height: 1.2em;
+  color: #9b1c1c;
+}
+
+.panel {
+  position: fixed;
+  top: 80px;
+  left: 80px;
+  z-index: 5;
+  width: min(420px, calc(100% - 32px));
+  background: #fff;
+  border: 1px solid #c8c8c8;
+  border-radius: 12px;
+}
+
+.panel header {
+  padding: 10px 12px;
+  cursor: grab;
+  align-items: center;
+}
+
+.panel h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.panel .body {
+  padding: 0 12px 12px;
+}
+
+@media (max-width: 800px) {
+  header,
+  main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .grid,
+  .totals,
+  header {
+    display: block;
+  }
+
+  .brand {
+    text-align: left;
+    margin-top: 16px;
+  }
+}
