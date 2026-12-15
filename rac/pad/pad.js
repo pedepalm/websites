@@ -809,8 +809,8 @@
     if (element) element.addEventListener("click", () => handler(element));
   }
 
-  onClick("#open-transcript", () => openPanel("Last Transcript", "transcript", false));
-  onClick("#open-summary", () => openPanel("Last Transcript Summary", "summary", true));
+  onClick("#open-transcript", () => openPanel("AI Transcript", "transcript", false));
+  onClick("#open-summary", () => openPanel("AI Summary", "summary", true));
   otherAgreements.addEventListener("change", () => {
     const next = otherAgreements.value;
     if (!next || !board || next === board.agreement) return;

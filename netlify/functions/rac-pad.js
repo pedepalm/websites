@@ -732,7 +732,7 @@ exports.handler = async (event) => {
     }
 
     if (body.customer && typeof body.customer === "object" && Object.prototype.hasOwnProperty.call(body.customer, "transcript")) {
-      return json(400, { error: "The last transcript is read-only." });
+      return json(400, { error: "The AI transcript is read-only." });
     }
     const customer = cleanCustomer(body.customer);
     if (!customer || !Object.keys(customer).length) return json(400, { error: "Nothing to save." });
