@@ -13,6 +13,7 @@
   const financialRows = document.querySelector("#financial-rows");
   const nextTotal = document.querySelector("#next-total");
   const balanceTotal = document.querySelector("#balance-total");
+  const pastDueTotal = document.querySelector("#past-due-total");
   const agreementTitle = document.querySelector("#agreement-title");
   const agreementChoose = document.querySelector("#agreement-choose");
   const agreementPicker = document.querySelector("#agreement-picker");
@@ -32,7 +33,7 @@
     save: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>'
   };
   const agreementColumns = ["pid", "model", "inventory", "deliveryStatus", "deliveryDate", "deliveryTime"];
-  const financialColumns = ["pid", "model", "totalCost", "balance", "rate", "term", "schedule", "pastDueBalance", "nextAmount", "nextDate", "extended"];
+  const financialColumns = ["pid", "model", "totalCost", "balance", "rate", "term", "schedule", "nextAmount", "nextDate", "extended"];
   const editors = new Set();
   let shownValues = new Map();
   let shownAgreement = "";
@@ -405,7 +406,7 @@
       agreementRows.append(agreementRow);
 
       const financialRow = document.createElement("tr");
-      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.term, line.schedule, money(line.pastDueBalance), money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value, index) => {
+      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.term, line.schedule, money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = text(value);
         cell.dataset.flashKey = "financial:" + lineKey + ":" + financialColumns[index];
@@ -423,6 +424,7 @@
     });
     nextTotal.textContent = sawNext ? money(nextSum) : "—";
     balanceTotal.textContent = sawBalance ? money(balanceSum) : "—";
+    pastDueTotal.textContent = money(board.customer && board.customer.pastDueTotal);
   }
 
   function flash(element) {
@@ -490,6 +492,7 @@
     financialRows.replaceChildren();
     nextTotal.textContent = "—";
     balanceTotal.textContent = "—";
+    pastDueTotal.textContent = "—";
   }
 
   async function loadAgreementList() {

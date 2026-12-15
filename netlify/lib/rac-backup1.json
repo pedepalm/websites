@@ -1,7 +1,7 @@
 {
   "name": "backup1",
   "base": "appNWemoXyn55mBph",
-  "takenAt": "2026-12-15T18:44:38.539Z",
+  "takenAt": "2026-12-15T19:01:45.699Z",
   "tables": {
     "customer": {
       "id": "tblPjqEp1tV5tMfKJ",
@@ -9,6 +9,8 @@
         "AiSummary",
         "AiTranscript",
         "address",
+        "agree1PastBalance",
+        "agree2PastBalance",
         "agreementNumber1",
         "agreementNumber2",
         "city",
@@ -36,9 +38,11 @@
             "agreementNumber1": "650441",
             "AiTranscript": "Chris: Alicia, the TV you kept from the November delivery is the TCL 65 inch QM51L, product MTV100003. It is the QD Mini LED Google TV, not the LG you had looked at first.\n\nAlicia: The picture at the store was bright. My living room has a window on the side. I was worried it would look washed out in the afternoon.\n\nChris: That is why we put you on this one instead of a basic 4K set. The Mini LED backlight and the quantum dots hold the bright parts and the color when the room is not dark. Game Accelerator 144 is there if your kids use a console. Google TV is the app screen. You do not need a separate streaming box.\n\nAlicia: Walk me through the agreement again. I get lost between the two numbers.\n\nChris: Customer 73014. Both agreements are rent to own. The rate is .15 on every row, which is higher than our other open demo accounts and it stays the same for you. Agreement 650441 is the older one. Agreement 650442 is the November one, and this TCL is on 650442. The total cost of the TV is 569.71. Weekly amount is 10.96. The balance still open is 341.83. Next payment date is 12/21/2026. It was delivered 11/24/2026, status delivered.\n\nAlicia: What else came that day?\n\nChris: The LG dryer, DRY100002, model DLE7150W, same agreement, same day. You also have a GE washer, WAM100003, that has not arrived. It is out for delivery on 12/29/2026. That is ten business days from today, 12/14/2026, skipping the weekend and Christmas Day. The weekly amount on the washer is 22.62 because it is the GE 4.3 cubic foot model, GTW525ACWWB, and the total cost is 1176.03.\n\nAlicia: The dryer I sent back. That was the cheap GE, right?\n\nChris: Yes. Agreement 650441, product DRY100003, model ETD48EASWWB. Delivered 08/11/2026 and later returned. The balance on that row is 0.00. The LG TV and the LG microwave from that same August delivery stayed, and they are still delivered, not returned.\n\nAlicia: So I am not paying on the one I returned.\n\nChris: Correct. Returned means that item is closed. The TCL, the LG dryer, the August LG TV, and the August LG microwave are the open delivered items. The GE washer is the one still on a truck schedule.\n\nAlicia: And the ones on the website list. I clicked a Samsung TV last night.\n\nChris: Those are not on an agreement. Your website list is MWA100001, WAM100001, and MTV100001. The Samsung TV is MTV100001. If you add it, it will be rent to own at the same .15 rate. We will not open a lease to own agreement under your name while these are rent to own.\n\nAlicia: Leave it on the list. I want to see it in the room before I add a third TV. The TCL stays. If the afternoon glare is bad I will call the store before I assume the set is wrong.\n\nChris: Call us first. We can walk through the picture settings before anyone talks about a swap. Weekly 10.96, next date 12/21/2026, washer arrives 12/29/2026. I will note that you want a call if the driver is early.",
             "lastName": "Kwait",
+            "agree1PastBalance": "80.22",
             "state": "TX",
             "city": "McKinney",
             "address": "2205 W University Dr",
+            "agree2PastBalance": "147.25",
             "AiSummary": "Alicia Nguyen and associate Chris reviewed the TCL 65 inch TV she kept, model 65QM51L, product MTV100003, delivered 11/24/2026. They chose it for a bright living room because of the Mini LED backlight and Google TV. Customer 73014 is rent to own at a rate of .15 on both agreements, paid weekly. The TV total cost is 569.71, the weekly amount is 10.96, the open balance is 341.83, and the next payment date is 12/21/2026. The GE dryer on agreement 650441 was returned and has a balance of 0.00. A GE washer is out for delivery on 12/29/2026. She asked the store to call if that driver is early, and she did not add the Samsung TV.",
             "websiteNav": "MWA100001, WAM100001, MTV100001",
             "phone": "+14692550933",
@@ -55,12 +59,14 @@
             "rangeLow": "30.16",
             "languagePreference": "english",
             "agreementNumber1": "392817",
-            "AiTranscript": "Hello There",
+            "AiTranscript": "Hello There1",
             "lastName": "Cockroft",
+            "agree1PastBalance": "162.78",
             "state": "TX",
             "city": "Allen",
             "address": "915 W Stacy Rd",
-            "AiSummary": "AI Summary",
+            "agree2PastBalance": "51.93",
+            "AiSummary": "AI Summary1",
             "websiteNav": "MTV100001, WAM100001, DRY100001",
             "phone": "+14056987600",
             "customerId": "25906",
@@ -78,9 +84,11 @@
             "agreementNumber1": "184205",
             "AiTranscript": "Marcus: Elena, you asked for a washer that can take a comforter without a trip to the laundromat. This is the Whirlpool top load, model WTW5057LW, product WAM100001. The tub is 4.7 to 4.8 cubic feet.Elena: The one with the agitator that comes out?Marcus: Yes. The 2 in 1 agitator stays in for a normal family load. You lift it out when a blanket needs the extra room to move. There is a faucet in the tub, so you can pretreat a stain before the cycle starts. Deep Water Wash adds water when the load is bulky, which is what you want for muddy clothes.Elena: I have two kids in sports. Mud and grass every week. Will it rinse that out, or am I going to run everything twice?Marcus: This is the load the machine is built for. You pick the water level, run Deep Water Wash, and the agitator rolls the clothes through the water. For a smaller daily load you leave the agitator in. For the comforter you take it out so the item can turn over. You do not need a second cycle if the first one had enough water.Elena: What did we say the agreement looks like? I do not want a surprise at the end of the term.Marcus: Your agreements are rent to own, and the rate on your account is .10. The washer total cost is 914.06. That is the full term amount, and it is higher than the retail cash price. Payments are weekly. The weekly amount on this washer is 17.58. Your next payment date is 12/21/2026.Elena: And if I bring it back?Marcus: You can return it. One item on agreement 184205, the Samsung TV, is already marked returned. This washer stays on the agreement until you tell the store you are done. The balance on it right now is 548.44. That is what is still open. It is not the whole total cost.Elena: Delivery. I am at the apartment on Allen Drive. The laundry closet is up a flight of stairs.Marcus: We deliver and set the washer in place. This one already went out. The delivery date on the agreement is 11/02/2026, and the status is delivered. The matching Whirlpool dryer, DRY100001, went the same day. If the lid or the faucet acts up, you call the store and we service it under the agreement. Elena: I saw a smaller washer on the site. The LG.Marcus: That is WAM100002, model WT6105CW, on agreement 184206, delivered 10/20/2026. The Whirlpool stays the heavy load machine. The rate is .10 for customer 48173 on every agreement, including the GE microwave that is still out for delivery on 12/21/2026. Same agreement type and weekly payments on all of them.Elena: All right. I will keep the Whirlpool. If my brother is the one home next time a driver comes, he will not know how the agitator comes out. Can you note that?Marcus: I will tell the store. Pretreat in the tub, agitator out for the comforter, Deep Water Wash for the muddy loads, weekly amount 17.58, next date 12/21/2026. You are set.",
             "lastName": "DePalma",
+            "agree1PastBalance": "161.50",
             "state": "TX",
             "city": "Plano",
             "address": "4120 Ohio Drive",
+            "agree2PastBalance": "64.11",
             "AiSummary": "Elena Vasquez and associate Marcus reviewed the Whirlpool washer she already has, model WTW5057LW, product WAM100001. They covered the removable agitator, the in tub faucet, and Deep Water Wash for muddy sports clothes. Her account 48173 is rent to own at a rate of .10, with weekly payments. The washer total cost is 914.06, the weekly amount is 17.58, the open balance is 548.44, and the next payment date is 12/21/2026. It was delivered 11/02/2026 with the matching dryer. She is keeping this washer. The Samsung TV on agreement 184205 was returned. A GE microwave on agreement 184206 is still out for delivery.",
             "websiteNav": "DRY100002, MWA100002, MTV100003",
             "phone": "+19723428062",
@@ -103,8 +111,6 @@
         "deliveryTime",
         "nextPaymentAmt",
         "nextPaymentDate",
-        "pastDue",
-        "pastDueBalance",
         "paymentExtension",
         "paymentSchedule",
         "pid",
@@ -123,7 +129,6 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "5.92",
-            "pastDueBalance": "165.31",
             "agreementNumber": "573910",
             "term": "1 year",
             "deliveryDate": "12/21/2026",
@@ -142,7 +147,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "301.82",
             "pid": "MWA100001",
-            "pastDue": "yes",
             "deliveryTime": "late morning",
             "customerId": "48173",
             "totalCost": "307.74"
@@ -153,7 +157,6 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "16.46",
-            "pastDueBalance": "64.73",
             "agreementNumber": "274658",
             "term": "1 year",
             "deliveryDate": "12/22/2026",
@@ -172,7 +175,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "513.43",
             "pid": "DRY100002",
-            "pastDue": "yes",
             "deliveryTime": "early morning",
             "customerId": "73014",
             "totalCost": "855.71"
@@ -183,7 +185,6 @@
           "fields": {
             "rate": ".12",
             "nextPaymentAmt": "38.52",
-            "pastDueBalance": "51.64",
             "agreementNumber": "816204",
             "term": "1 year",
             "deliveryDate": "12/29/2026",
@@ -202,7 +203,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "300.30",
             "pid": "DRY100003",
-            "pastDue": "yes",
             "deliveryTime": "evening",
             "customerId": "25906",
             "totalCost": "500.50"
@@ -213,7 +213,6 @@
           "fields": {
             "rate": ".12",
             "nextPaymentAmt": "33.76",
-            "pastDueBalance": "195.24",
             "agreementNumber": "816204",
             "term": "1 year",
             "deliveryDate": "12/01/2026",
@@ -232,7 +231,6 @@
             "deliveryStatus": "delivered",
             "balance": "263.34",
             "pid": "MWA100003",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "25906",
             "totalCost": "438.90"
@@ -243,7 +241,6 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "8.14",
-            "pastDueBalance": "112.21",
             "agreementNumber": "573910",
             "term": "1 year",
             "deliveryDate": "12/24/2026",
@@ -262,7 +259,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "169.31",
             "pid": "MTV100002",
-            "pastDue": "yes",
             "deliveryTime": "late morning",
             "customerId": "48173",
             "totalCost": "423.27"
@@ -273,7 +269,6 @@
           "fields": {
             "rate": ".12",
             "nextPaymentAmt": "87.00",
-            "pastDueBalance": "188.91",
             "agreementNumber": "392817",
             "term": "1 year",
             "deliveryDate": "12/21/2026",
@@ -292,7 +287,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "678.48",
             "pid": "WAM100003",
-            "pastDue": "yes",
             "deliveryTime": "early afternoon",
             "customerId": "25906",
             "totalCost": "1130.80"
@@ -303,7 +297,6 @@
           "fields": {
             "rate": ".12",
             "nextPaymentAmt": "63.28",
-            "pastDueBalance": "175.35",
             "agreementNumber": "392817",
             "term": "1 year",
             "deliveryDate": "12/30/2026",
@@ -322,7 +315,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "493.68",
             "pid": "DRY100002",
-            "pastDue": "yes",
             "deliveryTime": "late afternoon",
             "customerId": "25906",
             "totalCost": "822.80"
@@ -333,7 +325,6 @@
           "fields": {
             "rate": ".12",
             "nextPaymentAmt": "42.12",
-            "pastDueBalance": "79.43",
             "agreementNumber": "392817",
             "term": "1 year",
             "deliveryDate": "09/15/2026",
@@ -352,7 +343,6 @@
             "deliveryStatus": "delivered",
             "balance": "0.00",
             "pid": "MTV100003",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "25906",
             "totalCost": "547.80"
@@ -363,7 +353,6 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "13.20",
-            "pastDueBalance": "140.99",
             "agreementNumber": "184205",
             "term": "1 year",
             "deliveryDate": "11/02/2026",
@@ -382,7 +371,6 @@
             "deliveryStatus": "delivered",
             "balance": "0.00",
             "pid": "MTV100001",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "48173",
             "totalCost": "686.39"
@@ -393,7 +381,6 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "10.96",
-            "pastDueBalance": "143.97",
             "agreementNumber": "274658",
             "term": "1 year",
             "deliveryDate": "12/23/2026",
@@ -412,7 +399,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "341.83",
             "pid": "MTV100003",
-            "pastDue": "yes",
             "deliveryTime": "late morning",
             "customerId": "73014",
             "totalCost": "569.71"
@@ -423,7 +409,6 @@
           "fields": {
             "rate": ".12",
             "nextPaymentAmt": "27.84",
-            "pastDueBalance": "78.41",
             "agreementNumber": "816204",
             "term": "1 year",
             "deliveryDate": "12/23/2026",
@@ -442,7 +427,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "354.94",
             "pid": "MWA100002",
-            "pastDue": "yes",
             "deliveryTime": "evening",
             "customerId": "25906",
             "totalCost": "361.90"
@@ -453,7 +437,6 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "12.74",
-            "pastDueBalance": "88.52",
             "agreementNumber": "573910",
             "term": "1 year",
             "deliveryDate": "10/20/2026",
@@ -472,7 +455,6 @@
             "deliveryStatus": "delivered",
             "balance": "264.95",
             "pid": "WAM100002",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "48173",
             "totalCost": "662.38"
@@ -483,7 +465,6 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "10.01",
-            "pastDueBalance": "69.91",
             "agreementNumber": "650441",
             "term": "1 year",
             "deliveryDate": "08/11/2026",
@@ -502,7 +483,6 @@
             "deliveryStatus": "delivered",
             "balance": "0.00",
             "pid": "DRY100003",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "73014",
             "totalCost": "520.52"
@@ -513,7 +493,6 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "22.62",
-            "pastDueBalance": "197.66",
             "agreementNumber": "274658",
             "term": "1 year",
             "deliveryDate": "12/29/2026",
@@ -532,7 +511,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "1153.41",
             "pid": "WAM100003",
-            "pastDue": "yes",
             "deliveryTime": "late afternoon",
             "customerId": "73014",
             "totalCost": "1176.03"
@@ -543,7 +521,6 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "17.58",
-            "pastDueBalance": "99.03",
             "agreementNumber": "184205",
             "term": "1 year",
             "deliveryDate": "12/28/2026",
@@ -562,7 +539,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "548.44",
             "pid": "WAM100001",
-            "pastDue": "yes",
             "deliveryTime": "early afternoon",
             "customerId": "48173",
             "totalCost": "914.06"
@@ -573,7 +549,6 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "8.78",
-            "pastDueBalance": "111.83",
             "agreementNumber": "650441",
             "term": "1 year",
             "deliveryDate": "08/11/2026",
@@ -592,7 +567,6 @@
             "deliveryStatus": "delivered",
             "balance": "273.88",
             "pid": "MWA100003",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "73014",
             "totalCost": "456.46"
@@ -603,7 +577,6 @@
           "fields": {
             "rate": ".15",
             "nextPaymentAmt": "8.14",
-            "pastDueBalance": "99.64",
             "agreementNumber": "650441",
             "term": "1 year",
             "deliveryDate": "08/11/2026",
@@ -622,7 +595,6 @@
             "deliveryStatus": "delivered",
             "balance": "253.96",
             "pid": "MTV100002",
-            "pastDue": "yes",
             "deliveryTime": "",
             "customerId": "73014",
             "totalCost": "423.27"
@@ -633,7 +605,6 @@
           "fields": {
             "rate": ".10",
             "nextPaymentAmt": "12.74",
-            "pastDueBalance": "56.31",
             "agreementNumber": "184205",
             "term": "1 year",
             "deliveryDate": "12/31/2026",
@@ -652,7 +623,6 @@
             "deliveryStatus": "out for delivery",
             "balance": "397.43",
             "pid": "DRY100001",
-            "pastDue": "yes",
             "deliveryTime": "early morning",
             "customerId": "48173",
             "totalCost": "662.38"

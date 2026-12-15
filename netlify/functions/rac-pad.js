@@ -12,6 +12,8 @@ const BACKUP_KEY = "backup-latest";
 const DEMO_CLEAR = { customer: ["AiTranscript", "AiSummary", "websiteNav"] };
 // Airtable formula columns return plain values, so they can't be detected as read-only from the data.
 const COMPUTED_FIELDS = ["baseRTOcostWeek", "baseLTOcostWeek"];
+// Columns deleted from Airtable that older saved backups still list; writing them fails the whole batch.
+const REMOVED_FIELDS = { agreements: ["pastDue", "pastDueBalance"] };
 const DEMO_TIME_ZONE = "America/Chicago";
 const DAY = 86400000;
 
@@ -36,7 +38,9 @@ const CUSTOMER_ALIASES = {
   websiteNav: ["websitenav", "website nav"],
   customerId: ["customerid", "customer id"],
   agreement1: ["agreementnumber1", "agreement1"],
-  agreement2: ["agreementnumber2", "agreement2"]
+  agreement2: ["agreementnumber2", "agreement2"],
+  pastBalance1: ["agree1pastbalance", "agreement1pastbalance"],
+  pastBalance2: ["agree2pastbalance", "agreement2pastbalance"]
 };
 
 const LINE_ALIASES = {
@@ -55,8 +59,6 @@ const LINE_ALIASES = {
   rate: ["rate"],
   schedule: ["paymentschedule", "payment schedule"],
   term: ["term", "paymentterm", "payment term"],
-  pastDue: ["pastdue", "past due"],
-  pastDueBalance: ["pastduebalance", "past due balance"],
   nextAmount: ["nextpaymentamt", "nextpaymentamount", "next payment amount", "nextpayment"],
   nextDate: ["nextpaymentdate", "next payment date"],
   extension: ["paymentextension", "payment extension", "extended"]
@@ -360,8 +362,6 @@ function lineView(row, keys, inventory, inventoryKeys, store) {
     rate: plain(field(row.fields, keys.rate), 40),
     schedule: plain(field(row.fields, keys.schedule), 40),
     term: plain(field(row.fields, keys.term), 40),
-    pastDue: norm(field(row.fields, keys.pastDue)) === "yes",
-    pastDueBalance: moneyNumber(field(row.fields, keys.pastDueBalance)),
     nextAmount: moneyNumber(field(row.fields, keys.nextAmount)),
     nextDate: plain(field(row.fields, keys.nextDate), 40),
     extended: extension === true || norm(extension) === "yes" || norm(extension) === "true"
@@ -399,6 +399,10 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
   const viewed = modelsFrom(field(customerFields, customerKeySource.websiteNav)).length
     ? modelsFrom(field(customerFields, customerKeySource.websiteNav))
     : modelsFrom(field(first.fields, lineKeys.websiteNav));
+  const pastBalances = customer
+    ? [customerKeys.pastBalance1, customerKeys.pastBalance2].map((key) => moneyNumber(field(customer.fields, key))).filter((value) => value != null)
+    : [];
+  const pastDueTotal = pastBalances.length ? Math.round(pastBalances.reduce((sum, value) => sum + value, 0) * 100) / 100 : null;
   const phone = read("phone", 40);
   const agreementNumbers = new Set(customerAgreements(customer, customerKeys).filter((number) => !sameText(number, agreement)));
   lines.forEach((row) => {
@@ -426,6 +430,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
       summary: read("summary", 4000),
       rangeLow: read("rangeLow", 40),
       rangeHigh: read("rangeHigh", 40),
+      pastDueTotal,
       models: modelLinks(viewed, inventory, inventoryKeys)
     },
     otherAgreements: [...agreementNumbers].sort(),
@@ -465,11 +470,31 @@ async function patchRecord(token, base, table, id, fields) {
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function unknownField(data) {
+  const error = data && data.error;
+  if (!error || error.type !== "UNKNOWN_FIELD_NAME") return "";
+  const match = String(error.message || "").match(/"([^"]+)"/);
+  return match ? match[1] : "";
+}
+
+// A column deleted in Airtable after the backup was taken is dropped and the batch retried.
 async function writeBatches(config, table, method, records) {
   const url = `https://api.airtable.com/v0/${encodeURIComponent(config.base)}/${encodeURIComponent(table)}`;
+  const unknown = new Set();
   for (let start = 0; start < records.length; start += 10) {
-    const written = await airtable(config.token, url, { method, body: { records: records.slice(start, start + 10) } });
-    if (!written.ok) return false;
+    const batch = records.slice(start, start + 10);
+    for (;;) {
+      const body = batch.map((record) => ({
+        ...record,
+        fields: Object.fromEntries(Object.entries(record.fields).filter(([key]) => !unknown.has(key)))
+      }));
+      const written = await airtable(config.token, url, { method, body: { records: body } });
+      if (written.ok) break;
+      const missing = unknownField(written.data);
+      if (!missing || unknown.has(missing)) return false;
+      console.warn("rac-pad skipping deleted column", missing);
+      unknown.add(missing);
+    }
     await pause(250);
   }
   return true;
@@ -567,7 +592,7 @@ function demoReadyTransform(snapshot) {
 async function moveLiveDates(config, snapshot, days) {
   let moved = 0;
   for (const [name, saved] of Object.entries(snapshot.tables)) {
-    const skip = new Set([...(saved.nonWritable || []), ...COMPUTED_FIELDS]);
+    const skip = new Set([...(saved.nonWritable || []), ...COMPUTED_FIELDS, ...(REMOVED_FIELDS[name] || [])]);
     const updates = [];
     saved.records.forEach((record) => {
       const changed = {};
@@ -595,7 +620,7 @@ async function restoreBackup(config, snapshot, transform) {
     const current = await listAll(config.token, config.base, table);
     if (!current.ok) return { ok: false };
     await pause(250);
-    const skip = new Set([...(saved.nonWritable || []), ...COMPUTED_FIELDS]);
+    const skip = new Set([...(saved.nonWritable || []), ...COMPUTED_FIELDS, ...(REMOVED_FIELDS[name] || [])]);
     const writable = saved.fields.filter((key) => !skip.has(key));
     const savedIds = new Set(saved.records.map((record) => record.id));
     const byId = new Map(current.records.map((record) => [record.id, record]));
