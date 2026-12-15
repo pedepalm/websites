@@ -10,6 +10,8 @@ const BACKUP_STORE = "rac-demo";
 const BACKUP_KEY = "backup-latest";
 // Demo Ready empties these so they can fill in live during the demo.
 const DEMO_CLEAR = { customer: ["AiTranscript", "AiSummary", "websiteNav"] };
+// Airtable formula columns return plain values, so they can't be detected as read-only from the data.
+const COMPUTED_FIELDS = ["baseRTOcostWeek", "baseLTOcostWeek"];
 const DEMO_TIME_ZONE = "America/Chicago";
 const DAY = 86400000;
 
@@ -526,7 +528,7 @@ async function takeBackup(config) {
     if (!loaded.ok) return { ok: false };
     await pause(250);
     const fields = new Set();
-    const nonWritable = new Set(BACKUPS.backup1.tables[name].nonWritable || []);
+    const nonWritable = new Set([...(BACKUPS.backup1.tables[name].nonWritable || []), ...COMPUTED_FIELDS]);
     loaded.records.forEach((record) => Object.entries(record.fields).forEach(([key, value]) => {
       fields.add(key);
       const objects = Array.isArray(value) ? value.some((item) => item && typeof item === "object") : value && typeof value === "object";
@@ -559,7 +561,7 @@ function demoReadyTransform(snapshot) {
 async function moveLiveDates(config, snapshot, days) {
   let moved = 0;
   for (const [name, saved] of Object.entries(snapshot.tables)) {
-    const skip = new Set(saved.nonWritable || []);
+    const skip = new Set([...(saved.nonWritable || []), ...COMPUTED_FIELDS]);
     const updates = [];
     saved.records.forEach((record) => {
       const changed = {};
@@ -587,7 +589,7 @@ async function restoreBackup(config, snapshot, transform) {
     const current = await listAll(config.token, config.base, table);
     if (!current.ok) return { ok: false };
     await pause(250);
-    const skip = new Set(saved.nonWritable || []);
+    const skip = new Set([...(saved.nonWritable || []), ...COMPUTED_FIELDS]);
     const writable = saved.fields.filter((key) => !skip.has(key));
     const savedIds = new Set(saved.records.map((record) => record.id));
     const byId = new Map(current.records.map((record) => [record.id, record]));
