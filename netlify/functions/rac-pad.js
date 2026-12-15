@@ -15,11 +15,14 @@ const CUSTOMER_ALIASES = {
   state: ["state"],
   zip: ["zip", "zipcode", "postalcode"],
   phone: ["phone", "phonenumber", "mobile"],
-  transcript: ["transcript"],
-  summary: ["transcriptsummary", "summary", "transcript summary"],
-  rangeLow: ["rangelow", "spendingrangelow"],
-  rangeHigh: ["rangehigh", "spendingrangehigh"],
-  websiteNav: ["websitenav", "website nav"]
+  transcript: ["aitranscript", "transcript"],
+  summary: ["aisummary", "transcriptsummary", "summary", "transcript summary"],
+  rangeLow: ["rangelow", "rangelowmonthly", "spendingrangelow"],
+  rangeHigh: ["rangehigh", "rangehighmonthly", "spendingrangehigh"],
+  websiteNav: ["websitenav", "website nav"],
+  customerId: ["customerid", "customer id"],
+  agreement1: ["agreementnumber1", "agreement1"],
+  agreement2: ["agreementnumber2", "agreement2"]
 };
 
 const LINE_ALIASES = {
@@ -37,12 +40,13 @@ const LINE_ALIASES = {
   balance: ["balance"],
   rate: ["rate"],
   schedule: ["paymentschedule", "payment schedule"],
-  nextAmount: ["nextpaymentamount", "next payment amount", "nextpayment"],
+  nextAmount: ["nextpaymentamt", "nextpaymentamount", "next payment amount", "nextpayment"],
   nextDate: ["nextpaymentdate", "next payment date"],
   extension: ["paymentextension", "payment extension", "extended"]
 };
 
 const INVENTORY_ALIASES = {
+  pid: ["pid", "productid", "product"],
   model: ["modelnumber", "model", "modelno"],
   store: ["storeid", "store", "storedid"],
   qty: ["qty", "quantity", "count", "onhand", "inventory"],
@@ -231,29 +235,59 @@ function modelsFrom(value) {
   return [...new Set(chunks)];
 }
 
+function customerAgreements(customer, customerKeys) {
+  if (!customer) return [];
+  return [customerKeys.agreement1, customerKeys.agreement2]
+    .map((key) => plain(field(customer.fields, key), 40))
+    .filter(Boolean);
+}
+
 function customerMatch(customers, customerKeys, line, lineKeys) {
   const phone = plain(field(line.fields, lineKeys.phone), 40);
+  const agreement = plain(field(line.fields, lineKeys.agreement), 40);
   const link = field(line.fields, lineKeys.customer);
   const linkId = Array.isArray(link) ? link.find((item) => RECORD.test(item)) : "";
-  return customers.find((row) => {
-    if (linkId && row.id === linkId) return true;
-    return phone && sameText(plain(field(row.fields, customerKeys.phone), 40), phone);
+  const customerId = linkId ? "" : plain(link, 40);
+  return customers.find((row) => linkId && row.id === linkId)
+    || customers.find((row) => customerId && sameText(plain(field(row.fields, customerKeys.customerId), 40), customerId))
+    || customers.find((row) => agreement && customerAgreements(row, customerKeys).some((number) => sameText(number, agreement)))
+    || customers.find((row) => phone && sameText(plain(field(row.fields, customerKeys.phone), 40), phone))
+    || null;
+}
+
+function inventoryRow(rows, keys, pid, store) {
+  if (!pid || !keys.pid) return { any: null, stocked: null };
+  const same = rows.filter((row) => sameText(plain(field(row.fields, keys.pid), 40), pid));
+  const stocked = same.find((row) => {
+    const rowStore = plain(field(row.fields, keys.store), 40);
+    return !store || !rowStore || sameText(rowStore, store);
   }) || null;
+  return { any: stocked || same[0] || null, stocked };
 }
 
 function lineView(row, keys, inventory, inventoryKeys, store) {
-  const model = plain(field(row.fields, keys.model), 40);
+  const pid = plain(field(row.fields, keys.pid), 40);
+  const found = inventoryRow(inventory, inventoryKeys, pid, store);
+  const model = plain(field(row.fields, keys.model), 40)
+    || (found.any ? plain(field(found.any.fields, inventoryKeys.model), 40) : "");
+  let count = 0;
+  if (found.stocked) {
+    const qty = numberOf(field(found.stocked.fields, inventoryKeys.qty));
+    count = qty != null ? qty : 1;
+  } else if (model) {
+    count = inventoryCount(inventory, inventoryKeys, model, store);
+  }
   const status = plain(field(row.fields, keys.deliveryStatus), 80);
   const extension = field(row.fields, keys.extension);
   return {
     recordId: row.id,
-    pid: plain(field(row.fields, keys.pid), 40),
+    pid,
     model,
     deliveryStatus: status,
     deliveryDate: plain(field(row.fields, keys.deliveryDate), 40),
     deliveryTime: delivered(status) ? "" : plain(field(row.fields, keys.deliveryTime), 40),
     returned: field(row.fields, keys.returned) === true || norm(field(row.fields, keys.returned)) === "yes" || norm(field(row.fields, keys.returned)) === "true",
-    inventory: inventoryCount(inventory, inventoryKeys, model, store),
+    inventory: count,
     totalCost: moneyNumber(field(row.fields, keys.totalCost)),
     balance: moneyNumber(field(row.fields, keys.balance)),
     rate: plain(field(row.fields, keys.rate), 40),
@@ -291,7 +325,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
     return plain(field(first.fields, lineKeys[name]), limit);
   };
   const phone = read("phone", 40);
-  const agreementNumbers = new Set();
+  const agreementNumbers = new Set(customerAgreements(customer, customerKeys).filter((number) => !sameText(number, agreement)));
   lines.forEach((row) => {
     const rowPhone = plain(field(row.fields, lineKeys.phone), 40);
     const rowCustomer = customerMatch(customers, customerKeys, row, lineKeys);

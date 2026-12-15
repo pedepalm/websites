@@ -10,49 +10,51 @@ header {
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
-  padding: 24px 28px 8px;
+  padding: 16px 24px 4px;
 }
 
 .brand {
-  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 h1 {
-  margin: 0 0 8px;
-  font-family: "Arial Black", Impact, sans-serif;
+  margin: 0;
+  font-family: "Nunito", "Segoe UI", sans-serif;
   font-style: italic;
-  font-size: 42px;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #c3453b;
 }
 
 h1 span {
-  color: #e31937;
+  color: #3f7af5;
 }
 
 .logo {
-  display: inline-block;
-  padding: 8px 14px 10px;
-  background: #e31937;
-  color: #fff;
-  font-family: "Arial Black", Impact, sans-serif;
-  font-style: italic;
-  font-size: 28px;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  display: block;
+  width: auto;
+  height: 32px;
 }
 
 .agreement-number {
   margin: 0;
   color: #e31937;
-  font-size: 40px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
 }
 
 .store {
-  margin: 8px 0 0;
-  font-size: 18px;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+header .label {
+  font-size: 11px;
 }
 
 main {
