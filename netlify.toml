@@ -81,3 +81,7 @@
 
 [functions."ccsvcapp-refresh"]
 schedule = "0 14 * * 0"
+
+# Daily, so Airtable webhooks never reach their 7-day expiration.
+[functions."airtable-webhook-refresh"]
+schedule = "0 12 * * *"
