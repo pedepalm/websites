@@ -13,6 +13,10 @@
   const financialRows = document.querySelector("#financial-rows");
   const nextTotal = document.querySelector("#next-total");
   const balanceTotal = document.querySelector("#balance-total");
+  const agreementTitle = document.querySelector("#agreement-title");
+  const agreementChoose = document.querySelector("#agreement-choose");
+  const agreementPicker = document.querySelector("#agreement-picker");
+  const panelButtons = [document.querySelector("#open-transcript"), document.querySelector("#open-summary")];
 
   const editable = [
     ["first", "First name"],
@@ -42,6 +46,8 @@
   let timer = 0;
   let statusTimer = 0;
   let panelSync = null;
+  let listLoaded = false;
+  let listLoading = false;
 
   function money(value) {
     if (value == null || value === "") return "—";
@@ -447,7 +453,83 @@
     shownAgreement = board.agreement;
   }
 
+  function showPicker(blank) {
+    agreementTitle.hidden = blank;
+    agreementChoose.hidden = !blank;
+    panelButtons.forEach((button) => {
+      if (button) button.disabled = blank;
+    });
+  }
+
+  function renderBlank() {
+    document.querySelector("#note-panel [data-close]")?.click();
+    board = null;
+    lastBody = "";
+    shownValues = new Map();
+    shownAgreement = "";
+    showPicker(true);
+    customerFields.replaceChildren();
+    [...editable.map(([, label]) => label), "Preferred Language"].forEach((label) => {
+      const wrap = document.createElement("div");
+      const caption = document.createElement("span");
+      caption.className = "label";
+      caption.textContent = label;
+      const row = document.createElement("div");
+      row.className = "field";
+      const value = document.createElement("p");
+      value.textContent = "—";
+      row.append(value);
+      wrap.append(caption, row);
+      customerFields.append(wrap);
+    });
+    rangeLow.textContent = "—";
+    rangeHigh.textContent = "—";
+    models.textContent = "—";
+    otherAgreements.replaceChildren();
+    agreementRows.replaceChildren();
+    financialRows.replaceChildren();
+    nextTotal.textContent = "—";
+    balanceTotal.textContent = "—";
+  }
+
+  async function loadAgreementList() {
+    if (listLoading) return;
+    listLoading = true;
+    try {
+      const response = await fetch("/.netlify/functions/rac-pad?list=agreements&t=" + Date.now(), {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (response.status === 401) {
+        showStatus("Log in to see the agreements.", "error");
+        openLogin();
+        return;
+      }
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || !Array.isArray(data.agreements)) {
+        showStatus("Could not load the agreements. Refresh the page to try again.", "error");
+        return;
+      }
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = "Choose an agreement";
+      agreementPicker.replaceChildren(first, ...data.agreements.map((item) => {
+        const option = document.createElement("option");
+        option.value = item.agreement;
+        option.textContent = item.name ? item.agreement + " - " + item.name : item.agreement;
+        return option;
+      }));
+      listLoaded = true;
+    } catch {
+      showStatus("Could not load the agreements. Refresh the page to try again.", "error");
+    } finally {
+      listLoading = false;
+    }
+  }
+
   function render() {
+    showPicker(false);
     agreementNumber.textContent = text(board.agreement);
     storeId.textContent = text(board.store);
     renderCustomer();
@@ -459,7 +541,8 @@
   async function load() {
     const agreement = agreementFromLocation();
     if (!agreement) {
-      showStatus("Open an agreement from the address, such as /rac/pad?agreement=10001");
+      if (board || agreementChoose.hidden) renderBlank();
+      if (!listLoaded) loadAgreementList();
       return;
     }
     if (editors.size) return;
@@ -534,6 +617,126 @@
     editors.forEach((session) => session.cancel());
     lastBody = "";
     load();
+  }
+
+  const CALL_CHECK_MS = 2000;
+  // A board opened after a call came in shouldn't pop it up.
+  const CALL_MAX_AGE_MS = 2 * 60 * 1000;
+  let lastCallId = null;
+  let checkingCall = false;
+
+  async function checkCall() {
+    if (checkingCall) return;
+    checkingCall = true;
+    try {
+      const response = await fetch("/rac/call?t=" + Date.now(), {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return;
+      const data = await response.json().catch(() => null);
+      const call = data && data.call;
+      const id = call && call.id ? String(call.id) : "";
+      if (lastCallId === null) {
+        lastCallId = id;
+        return;
+      }
+      if (!id || id === lastCallId) return;
+      lastCallId = id;
+      if (!(Date.now() - Date.parse(call.at) < CALL_MAX_AGE_MS)) return;
+      incomingCall(String(call.agreement || ""));
+    } catch {
+      // the next check tries again
+    } finally {
+      checkingCall = false;
+    }
+  }
+
+  async function incomingCall(agreement) {
+    let found = null;
+    let missing = false;
+    try {
+      const response = await fetch("/.netlify/functions/rac-pad?agreement=" + encodeURIComponent(agreement) + "&t=" + Date.now(), {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(15000)
+      });
+      const body = await response.text();
+      if (response.ok) found = { body, data: JSON.parse(body) };
+      else missing = response.status === 404 || response.status === 400;
+    } catch {
+      found = null;
+    }
+    showCall(agreement, found, missing);
+  }
+
+  function acceptCall(agreement, found) {
+    editors.forEach((session) => session.cancel());
+    if (agreementFromLocation() !== agreement) {
+      window.history.pushState(null, "", "?agreement=" + encodeURIComponent(agreement));
+    }
+    if (!found) {
+      showAgreement();
+      return;
+    }
+    board = found.data;
+    lastBody = found.body;
+    render();
+  }
+
+  function showCall(agreement, found, missing) {
+    document.querySelector(".call-modal")?.remove();
+    const customer = (found && found.data.customer) || {};
+    const name = [customer.first, customer.last].filter(Boolean).join(" ");
+    const modal = document.createElement("div");
+    modal.className = "call-modal";
+    const card = document.createElement("section");
+    card.className = "call-card";
+    card.setAttribute("role", "alertdialog");
+    card.setAttribute("aria-label", "Incoming call");
+    const kicker = document.createElement("p");
+    kicker.className = "call-kicker";
+    kicker.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>';
+    kicker.append("Incoming call");
+    const who = document.createElement("p");
+    who.className = "call-name";
+    who.textContent = name || "Customer";
+    const number = document.createElement("p");
+    number.className = "call-agreement";
+    number.append("Agreement ");
+    const strong = document.createElement("strong");
+    strong.textContent = agreement;
+    number.append(strong);
+    card.append(kicker, who, number);
+    if (missing) {
+      who.textContent = "Unknown customer";
+      const note = document.createElement("p");
+      note.className = "call-note";
+      note.textContent = "That agreement was not found.";
+      card.append(note);
+    }
+    const actions = document.createElement("div");
+    actions.className = "call-actions";
+    const accept = document.createElement("button");
+    accept.type = "button";
+    accept.className = "call-button call-accept";
+    accept.textContent = "Accept";
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "call-button call-dismiss";
+    dismiss.textContent = "Dismiss";
+    if (!missing) actions.append(accept);
+    actions.append(dismiss);
+    card.append(actions);
+    modal.append(card);
+    document.body.append(modal);
+    accept.addEventListener("click", () => {
+      modal.remove();
+      acceptCall(agreement, found);
+    });
+    dismiss.addEventListener("click", () => modal.remove());
+    (missing ? dismiss : accept).focus();
   }
 
   function restart() {
@@ -803,6 +1006,8 @@
   refreshEl.value = "0";
   load();
   restart();
+  checkCall();
+  window.setInterval(checkCall, CALL_CHECK_MS);
 
   const darkToggle = document.querySelector("#dark-mode");
   if (darkToggle) {
@@ -826,6 +1031,13 @@
     const next = otherAgreements.value;
     if (!next || !board || next === board.agreement) return;
     window.history.pushState(null, "", "?agreement=" + encodeURIComponent(next));
+    showAgreement();
+  });
+  agreementPicker.addEventListener("change", () => {
+    const next = agreementPicker.value;
+    if (!next) return;
+    window.history.pushState(null, "", "?agreement=" + encodeURIComponent(next));
+    agreementPicker.value = "";
     showAgreement();
   });
   window.addEventListener("popstate", showAgreement);

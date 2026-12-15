@@ -13,9 +13,15 @@
 <body>
   <header>
     <div class="header-left">
-      <p class="agreement-title">
+      <p class="agreement-title" id="agreement-title">
         <span class="agreement-number">Agreement <span id="agreement-number">—</span></span>
         <span class="store">for store <span id="store-id">—</span></span>
+      </p>
+      <p class="agreement-title agreement-choose" id="agreement-choose" hidden>
+        <label class="agreement-number" for="agreement-picker">Agreement</label>
+        <select id="agreement-picker">
+          <option value="">Choose an agreement</option>
+        </select>
       </p>
       <div class="pad-controls">
         <label>Refresh

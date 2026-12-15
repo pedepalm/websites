@@ -658,6 +658,11 @@ exports.handler = async (event) => {
     if (event.httpMethod === "GET" && query.backup === "info") {
       return json(200, { ok: true, ...backupInfo(await activeBackup(event, config)) });
     }
+    if (event.httpMethod === "GET" && query.list === "agreements") {
+      const listed = await listAgreements(config);
+      if (!listed.ok) return json(502, { error: "Could not load the agreements." });
+      return json(200, { agreements: listed.agreements });
+    }
     if (event.httpMethod === "GET") {
       if (!AGREEMENT.test(agreementQuery)) return json(400, { error: "Enter an agreement number." });
       const loaded = await loadBoard(config, agreementQuery);
@@ -764,6 +769,28 @@ exports.handler = async (event) => {
     return json(502, { error: "Could not load the agreement." });
   }
 };
+
+async function listAgreements(config) {
+  const [customers, lines] = await Promise.all([
+    listAll(config.token, config.base, config.tables.customers),
+    listAll(config.token, config.base, config.tables.agreements)
+  ]);
+  if (!customers.ok || !lines.ok) return { ok: false };
+  const customerKeys = mapKeys(customers.records, CUSTOMER_ALIASES);
+  const lineKeys = learnLineKeys(lines.records);
+  const byNumber = new Map();
+  lines.records.forEach((row) => {
+    const agreement = plain(field(row.fields, lineKeys.agreement), 40);
+    if (!agreement || byNumber.has(norm(agreement))) return;
+    const customer = customerMatch(customers.records, customerKeys, row, lineKeys);
+    const source = customer ? customer.fields : row.fields;
+    const keys = customer ? customerKeys : lineKeys;
+    const name = [plain(field(source, keys.first), 80), plain(field(source, keys.last), 80)].filter(Boolean).join(" ");
+    byNumber.set(norm(agreement), { agreement, name });
+  });
+  const agreements = [...byNumber.values()].sort((a, b) => a.agreement.localeCompare(b.agreement, "en", { numeric: true }));
+  return { ok: true, agreements };
+}
 
 async function loadBoard(config, agreement, withInventory = true) {
   const [customers, lines, inventory] = await Promise.all([

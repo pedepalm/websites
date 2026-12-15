@@ -713,7 +713,7 @@ html.dark input,
 html.dark select,
 html.dark textarea,
 html.dark .pad-controls select,
-html.dark button:not(.demo-link):not(.icon):not(.photo-button) {
+html.dark button:not(.demo-link):not(.icon):not(.photo-button):not(.call-button) {
   background: #111;
   color: #fff;
   border-color: #555;
@@ -758,4 +758,140 @@ html.dark .brand {
 
 html.dark .theme-switch {
   color: #1a1a1a;
+}
+
+.agreement-title[hidden] {
+  display: none;
+}
+
+.agreement-choose {
+  align-items: center;
+}
+
+.agreement-choose select {
+  width: auto;
+  min-width: 380px;
+  padding: 4px 10px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.call-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.call-card {
+  width: min(520px, calc(100% - 32px));
+  padding: 26px 32px 28px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 3px solid #000;
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+
+.call-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  color: #0057B8;
+  font-size: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.call-kicker svg {
+  width: 26px;
+  height: 26px;
+  animation: racpad-ring 1.2s ease-in-out infinite;
+}
+
+@keyframes racpad-ring {
+  0%, 50%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(-14deg); }
+  20%, 40% { transform: rotate(14deg); }
+}
+
+.call-name {
+  margin: 14px 0 4px;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.call-agreement {
+  margin: 0;
+  font-size: 22px;
+}
+
+.call-agreement strong {
+  color: #e31937;
+}
+
+.call-note {
+  margin: 10px 0 0;
+  color: #e31937;
+  font-size: 18px;
+}
+
+.call-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.call-button {
+  min-width: 140px;
+  padding: 10px 20px;
+  border: 2px solid #0057B8;
+  border-radius: 999px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.call-accept {
+  background: #0057B8;
+  color: #fff;
+}
+
+.call-dismiss {
+  background: #fff;
+  color: #0057B8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-kicker svg {
+    animation: none;
+  }
+}
+
+html.dark .call-card {
+  background: #0d0d0d;
+  border-color: #fff;
+}
+
+html.dark .call-kicker {
+  color: #4d9bff;
+}
+
+html.dark .call-dismiss {
+  background: #0d0d0d;
+  border-color: #4d9bff;
+  color: #4d9bff;
+}
+
+html.dark .login-card {
+  background: #0d0d0d;
+  border: 1px solid #444;
 }
