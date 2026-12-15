@@ -2,7 +2,8 @@
 
 const LOGINS = {
   demo: { title: "Demo Login", endpoint: "/cinemark/demo-login", status: "/.netlify/functions/demo-login" },
-  site: { title: "Login", endpoint: "/site-login", status: "/.netlify/functions/site-login" }
+  site: { title: "Login", endpoint: "/site-login", status: "/.netlify/functions/site-login" },
+  rac: { title: "Login", endpoint: "/.netlify/functions/rac-login", status: "/.netlify/functions/rac-login" }
 };
 
 // login: which username/password protects the path.
@@ -12,7 +13,7 @@ const POLICIES = {
   "/webhooks": { login: "site", mode: "always" },
   // exact: /tiny/<code> is a public redirect and must not show this login.
   "/tiny": { login: "site", mode: "always", exact: true },
-  "/rac/pad": { login: "site", mode: "always", exact: true }
+  "/rac/pad": { login: "rac", mode: "switch", exact: true }
 };
 
 const OPEN_PATHS = new Set([
@@ -96,28 +97,27 @@ function loginPage(login) {
 </html>`;
 }
 
-export default async (request, context) => {
-  const url = new URL(request.url);
-  const policy = policyFor(url.pathname);
-  if (!policy || !isPage(request, url.pathname) || isAsset(url.pathname)) return context.next();
-  const login = LOGINS[policy.login];
+// The status check is a request back to this site; a stalled one must not hold the page until the platform kills the edge function.
+const STATUS_TIMEOUTS_MS = [4000, 4000];
 
-  let status = { required: true, loggedIn: false };
-  try {
-    const response = await fetch(new URL(login.status, url.origin), {
-      headers: {
-        Accept: "application/json",
-        cookie: request.headers.get("cookie") || ""
-      }
-    });
-    const data = await response.json();
-    if (data && typeof data.required === "boolean") status = data;
-  } catch {
-    status = { required: true, loggedIn: false };
+async function loginStatus(login, url, cookie) {
+  for (const timeout of STATUS_TIMEOUTS_MS) {
+    try {
+      const response = await fetch(new URL(login.status, url.origin), {
+        headers: { Accept: "application/json", cookie },
+        signal: AbortSignal.timeout(timeout)
+      });
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data && typeof data.required === "boolean") return data;
+    } catch {
+      // Timed out or unreachable: try once more, then treat the visitor as logged out.
+    }
   }
+  return { required: true, loggedIn: false };
+}
 
-  const required = policy.mode === "always" || status.required;
-  if (!required || status.loggedIn) return context.next();
+function loginResponse(login) {
   return new Response(loginPage(login), {
     status: 200,
     headers: {
@@ -125,4 +125,19 @@ export default async (request, context) => {
       "Cache-Control": "no-store"
     }
   });
+}
+
+export default async (request, context) => {
+  const url = new URL(request.url);
+  const policy = policyFor(url.pathname);
+  if (!policy || !isPage(request, url.pathname) || isAsset(url.pathname)) return context.next();
+  const login = LOGINS[policy.login];
+  try {
+    const status = await loginStatus(login, url, request.headers.get("cookie") || "");
+    const required = policy.mode === "always" || status.required;
+    if (!required || status.loggedIn) return context.next();
+  } catch {
+    // Fall through to the login page so the visitor always gets a response.
+  }
+  return loginResponse(login);
 };

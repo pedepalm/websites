@@ -1,10 +1,17 @@
 /* RACPad agreement board and public product prices. The Airtable token stays on the server. */
 const { demoConfig } = require("../lib/airtable-demos");
-const { siteLoggedIn } = require("../lib/login");
+const { racAllowed, blobStore, withTimeout } = require("../lib/login");
 
 const BACKUPS = { backup1: require("../lib/rac-backup1.json") };
 const BACKUP_TABLES = { customer: "customers", agreements: "agreements", storeInventory: "inventory" };
 const BACKUP_KEYS = { customer: ["customerId"], agreements: ["agreementNumber", "pid"], storeInventory: ["pid", "storeId"] };
+// Save Backup keeps one dataset in Netlify Blobs; backup1 in the repo is the fallback when none is saved.
+const BACKUP_STORE = "rac-demo";
+const BACKUP_KEY = "backup-latest";
+// Demo Ready empties these so they can fill in live during the demo.
+const DEMO_CLEAR = { customer: ["AiTranscript", "AiSummary", "websiteNav"] };
+const DEMO_TIME_ZONE = "America/Chicago";
+const DAY = 86400000;
 
 const AGREEMENT = /^[A-Za-z0-9-]{1,40}$/;
 const MODEL = /^[A-Za-z0-9]{3,40}$/;
@@ -72,7 +79,7 @@ const CUSTOMER_LIMITS = {
 };
 
 // languagePreference is a single select; only existing choices may be written so the schema never changes.
-const LANGUAGES = ["english", "spanish"];
+const LANGUAGES = ["english", "spanish", "french", "german", "hindi"];
 
 function json(statusCode, payload) {
   return {
@@ -445,7 +452,118 @@ async function writeBatches(config, table, method, records) {
   return true;
 }
 
-async function restoreBackup(config, snapshot) {
+function dayNumber(date) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: DEMO_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)) / DAY;
+}
+
+function shiftDate(value, days) {
+  if (typeof value !== "string") return value;
+  const pad = (number) => String(number).padStart(2, "0");
+  let match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (match) {
+    const date = new Date(Date.UTC(Number(match[3]), Number(match[1]) - 1, Number(match[2])) + days * DAY);
+    return `${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())}/${date.getUTCFullYear()}`;
+  }
+  match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) + days * DAY);
+    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  }
+  return value;
+}
+
+function validSnapshot(snapshot, config) {
+  return Boolean(snapshot && snapshot.base === config.base && snapshot.takenAt && snapshot.tables
+    && Object.keys(BACKUP_TABLES).every((name) => snapshot.tables[name] && Array.isArray(snapshot.tables[name].records)));
+}
+
+async function savedBackup(event, config) {
+  const store = blobStore(event, BACKUP_STORE);
+  if (!store) return null;
+  try {
+    const snapshot = await withTimeout(store.get(BACKUP_KEY, { type: "json" }), 4000);
+    return validSnapshot(snapshot, config) ? snapshot : null;
+  } catch {
+    return null;
+  }
+}
+
+async function activeBackup(event, config) {
+  return (await savedBackup(event, config)) || BACKUPS.backup1;
+}
+
+function backupInfo(snapshot) {
+  return { name: snapshot.name, takenAt: snapshot.takenAt, saved: snapshot.name !== "backup1" };
+}
+
+function emptyValue(value) {
+  return value == null || value === "" || (Array.isArray(value) && !value.length);
+}
+
+async function takeBackup(config) {
+  const tables = {};
+  for (const [name, configKey] of Object.entries(BACKUP_TABLES)) {
+    const table = config.tables[configKey];
+    const loaded = await listAll(config.token, config.base, table);
+    if (!loaded.ok) return { ok: false };
+    await pause(250);
+    const fields = new Set();
+    const nonWritable = new Set(BACKUPS.backup1.tables[name].nonWritable || []);
+    loaded.records.forEach((record) => Object.entries(record.fields).forEach(([key, value]) => {
+      fields.add(key);
+      const objects = Array.isArray(value) ? value.some((item) => item && typeof item === "object") : value && typeof value === "object";
+      if (objects) nonWritable.add(key);
+    }));
+    tables[name] = {
+      id: table,
+      fields: [...fields].sort(),
+      nonWritable: [...nonWritable].filter((key) => fields.has(key)).sort(),
+      records: loaded.records.map((record) => ({ id: record.id, fields: record.fields }))
+    };
+  }
+  const missingDemoData = tables.customer.records.some((record) => DEMO_CLEAR.customer.some((key) => emptyValue(record.fields[key])));
+  return { ok: true, missingDemoData, snapshot: { name: "saved", base: config.base, takenAt: new Date().toISOString(), tables } };
+}
+
+function demoReadyTransform(snapshot) {
+  const days = dayNumber(new Date()) - dayNumber(new Date(snapshot.takenAt));
+  const transform = (name, fields) => {
+    Object.keys(fields).forEach((key) => {
+      fields[key] = shiftDate(fields[key], days);
+    });
+    (DEMO_CLEAR[name] || []).forEach((key) => {
+      fields[key] = null;
+    });
+  };
+  return { days, transform };
+}
+
+async function moveLiveDates(config, snapshot, days) {
+  let moved = 0;
+  for (const [name, saved] of Object.entries(snapshot.tables)) {
+    const skip = new Set(saved.nonWritable || []);
+    const updates = [];
+    saved.records.forEach((record) => {
+      const changed = {};
+      Object.entries(record.fields).forEach(([key, value]) => {
+        if (skip.has(key)) return;
+        const next = shiftDate(value, days);
+        if (next !== value) changed[key] = next;
+      });
+      if (!Object.keys(changed).length) return;
+      updates.push({ id: record.id, fields: changed });
+      Object.assign(record.fields, changed);
+    });
+    if (!(await writeBatches(config, config.tables[BACKUP_TABLES[name]], "PATCH", updates))) return { ok: false };
+    moved += updates.length;
+  }
+  return { ok: true, moved };
+}
+
+async function restoreBackup(config, snapshot, transform) {
   if (!snapshot || snapshot.base !== config.base) return { ok: false };
   const report = {};
   for (const [name, saved] of Object.entries(snapshot.tables)) {
@@ -467,6 +585,7 @@ async function restoreBackup(config, snapshot) {
       writable.forEach((key) => {
         fields[key] = Object.prototype.hasOwnProperty.call(record.fields, key) ? record.fields[key] : null;
       });
+      if (transform) transform(name, fields);
       let live = byId.get(record.id);
       if (!live && keyOf(record.fields).replace(/\|/g, "")) {
         const index = strays.findIndex((stray) => keyOf(stray.fields) === keyOf(record.fields));
@@ -508,15 +627,18 @@ exports.handler = async (event) => {
       return json(200, { model, rentToOwn: price.rentToOwn, leaseToOwn: price.leaseToOwn });
     }
 
-    let loggedIn = false;
+    let allowed = false;
     try {
-      loggedIn = await siteLoggedIn(event);
+      allowed = await racAllowed(event);
     } catch {
-      loggedIn = false;
+      allowed = false;
     }
-    if (!loggedIn) return json(401, { error: "Login required." });
+    if (!allowed) return json(401, { error: "Login required." });
 
     const agreementQuery = String(query.agreement || "").trim();
+    if (event.httpMethod === "GET" && query.backup === "info") {
+      return json(200, { ok: true, ...backupInfo(await activeBackup(event, config)) });
+    }
     if (event.httpMethod === "GET") {
       if (!AGREEMENT.test(agreementQuery)) return json(400, { error: "Enter an agreement number." });
       const loaded = await loadBoard(config, agreementQuery);
@@ -528,12 +650,44 @@ exports.handler = async (event) => {
     if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
     const body = requestBody(event);
     if (!body) return json(400, { error: "Invalid JSON." });
-    if (body.action === "restore") {
-      const backupName = String(body.backup || "");
-      if (!Object.prototype.hasOwnProperty.call(BACKUPS, backupName)) return json(400, { error: "That backup was not found." });
-      const restored = await restoreBackup(config, BACKUPS[backupName]);
-      if (!restored.ok) return json(502, { error: "Could not restore the demo data." });
-      return json(200, { ok: true, backup: backupName, report: restored.report });
+    if (body.action === "restore" || body.action === "demoReady") {
+      const backupName = String(body.backup || "latest");
+      if (backupName !== "latest" && !Object.prototype.hasOwnProperty.call(BACKUPS, backupName)) {
+        return json(400, { error: "That backup was not found." });
+      }
+      const snapshot = backupName === "latest" ? await activeBackup(event, config) : BACKUPS[backupName];
+      if (body.action === "restore") {
+        const restored = await restoreBackup(config, snapshot);
+        if (!restored.ok) return json(502, { error: "Could not restore the demo data." });
+        return json(200, { ok: true, backup: backupInfo(snapshot), report: restored.report });
+      }
+      const { days, transform } = demoReadyTransform(snapshot);
+      const ready = await restoreBackup(config, snapshot, transform);
+      if (!ready.ok) return json(502, { error: "Could not get the demo ready." });
+      return json(200, { ok: true, backup: backupInfo(snapshot), days, report: ready.report });
+    }
+    if (body.action === "saveBackup" || body.action === "updateBackup") {
+      const store = blobStore(event, BACKUP_STORE);
+      if (!store) return json(503, { error: "Backups are not available." });
+      const days = body.action === "updateBackup"
+        ? dayNumber(new Date()) - dayNumber(new Date((await activeBackup(event, config)).takenAt))
+        : 0;
+      const taken = await takeBackup(config);
+      if (!taken.ok) return json(502, { error: "Could not read the demo data." });
+      if (taken.missingDemoData && body.force !== true) {
+        return json(409, {
+          needsConfirm: true,
+          error: "Some customers have no transcript, summary or models viewed, so this looks like demo-ready data."
+        });
+      }
+      let moved = 0;
+      if (days) {
+        const shifted = await moveLiveDates(config, taken.snapshot, days);
+        if (!shifted.ok) return json(502, { error: "Could not move the dates." });
+        moved = shifted.moved;
+      }
+      await withTimeout(store.setJSON(BACKUP_KEY, taken.snapshot), 6000);
+      return json(200, { ok: true, backup: backupInfo(taken.snapshot), days, moved });
     }
     const agreement = String(body.agreement || "").trim();
     if (!AGREEMENT.test(agreement)) return json(400, { error: "Enter an agreement number." });

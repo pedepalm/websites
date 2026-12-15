@@ -68,6 +68,14 @@ function passwordStamp(password) {
   return crypto.createHash("sha256").update(String(password)).digest("hex");
 }
 
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("timed out")), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function blobStore(event, name) {
   try {
     const { getStore, connectLambda } = require("@netlify/blobs");
@@ -120,7 +128,7 @@ function createLoginHandler(options) {
     const store = blobStore(event, storeName);
     if (!store) return true;
     try {
-      const value = await store.get(flag);
+      const value = await withTimeout(store.get(flag), 3000);
       if (value == null || value === "") return true;
       return String(value) !== "0";
     } catch {
@@ -197,4 +205,24 @@ async function siteLoggedIn(event) {
   }
 }
 
-module.exports = { createLoginHandler, siteLoggedIn, SITE_LOGIN };
+// RACPad uses the site login and its sessions, with its own Login Required switch stored beside them.
+const RAC_LOGIN = { ...SITE_LOGIN, label: "RACPad login", flag: "rac-required" };
+
+async function racLoginRequired(event) {
+  const store = blobStore(event, RAC_LOGIN.store);
+  if (!store) return true;
+  try {
+    const value = await withTimeout(store.get(RAC_LOGIN.flag), 3000);
+    if (value == null || value === "") return true;
+    return String(value) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+async function racAllowed(event) {
+  if (!(await racLoginRequired(event))) return true;
+  return siteLoggedIn(event);
+}
+
+module.exports = { createLoginHandler, siteLoggedIn, SITE_LOGIN, RAC_LOGIN, racAllowed, blobStore, withTimeout };

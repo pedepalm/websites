@@ -1,6 +1,7 @@
 (function () {
   const status = document.querySelector("#status");
   const refreshEl = document.querySelector("#pad-refresh");
+  const backupNote = document.querySelector("#demo-backup");
   const agreementNumber = document.querySelector("#agreement-number");
   const storeId = document.querySelector("#store-id");
   const customerFields = document.querySelector("#customer-fields");
@@ -26,10 +27,15 @@
     edit: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     save: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>'
   };
+  const agreementColumns = ["pid", "model", "inventory", "deliveryStatus", "deliveryDate", "deliveryTime"];
+  const financialColumns = ["pid", "model", "totalCost", "balance", "rate", "schedule", "nextAmount", "nextDate", "extended"];
   const editors = new Set();
+  let shownValues = new Map();
+  let shownAgreement = "";
   let board = null;
   let lastBody = "";
   let loading = false;
+  let reloadAfter = false;
   let timer = 0;
   let statusTimer = 0;
   let panelSync = null;
@@ -125,6 +131,8 @@
         return;
       }
       finish();
+      rememberShown(display);
+      flash(display);
       showStatus("Saved.", "ok");
     }
 
@@ -191,6 +199,7 @@
     row.className = "field";
     const value = document.createElement("p");
     value.textContent = text(customer[name]);
+    value.dataset.flashKey = "customer:" + name;
     const pencil = iconButton("edit", "Edit " + label);
     row.append(value, pencil);
     wrap.append(caption, row);
@@ -232,6 +241,7 @@
     row.className = "field";
     const value = document.createElement("p");
     value.textContent = text(capitalized(customer.language));
+    value.dataset.flashKey = "customer:language";
     const pencil = iconButton("edit", "Edit Preferred Language");
     row.append(value, pencil);
     wrap.append(caption, row);
@@ -372,20 +382,24 @@
       const photoCell = document.createElement("td");
       if (line.model) photoCell.append(productImage(line.model));
       agreementRow.append(photoCell);
+      const lineKey = line.recordId || line.pid;
       [line.pid, line.model, String(line.inventory), line.deliveryStatus, line.deliveryDate, line.deliveryTime].forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = index === 5 && !value ? "" : text(value);
+        cell.dataset.flashKey = "agreement:" + lineKey + ":" + agreementColumns[index];
         agreementRow.append(cell);
       });
       const returnedCell = document.createElement("td");
       returnedCell.append(returnedNode(line));
+      returnedCell.querySelector("span").dataset.flashKey = "agreement:" + lineKey + ":returned";
       agreementRow.append(returnedCell);
       agreementRows.append(agreementRow);
 
       const financialRow = document.createElement("tr");
-      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.schedule, money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value) => {
+      [line.pid, line.model, money(line.totalCost), money(line.balance), percent(line.rate), line.schedule, money(line.nextAmount), line.nextDate, line.extended ? "Yes" : "No"].forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = text(value);
+        cell.dataset.flashKey = "financial:" + lineKey + ":" + financialColumns[index];
         financialRow.append(cell);
       });
       financialRows.append(financialRow);
@@ -402,12 +416,41 @@
     balanceTotal.textContent = sawBalance ? money(balanceSum) : "—";
   }
 
+  function flash(element) {
+    element.classList.remove("flash");
+    void element.offsetWidth;
+    element.classList.add("flash");
+    element.addEventListener("animationend", function done(event) {
+      if (event.target !== element) return;
+      element.classList.remove("flash");
+      element.removeEventListener("animationend", done);
+    });
+  }
+
+  function rememberShown(element) {
+    if (element.dataset.flashKey) shownValues.set(element.dataset.flashKey, element.textContent);
+  }
+
+  function flashChanges() {
+    const sameAgreement = shownAgreement === board.agreement;
+    const current = new Map();
+    document.querySelectorAll("[data-flash-key]").forEach((element) => {
+      const key = element.dataset.flashKey;
+      const before = shownValues.get(key);
+      if (sameAgreement && before !== undefined && before !== element.textContent) flash(element);
+      current.set(key, element.textContent);
+    });
+    shownValues = current;
+    shownAgreement = board.agreement;
+  }
+
   function render() {
     agreementNumber.textContent = text(board.agreement);
     storeId.textContent = text(board.store);
     renderCustomer();
     renderLines();
     if (panelSync) panelSync();
+    flashChanges();
   }
 
   async function load() {
@@ -416,7 +459,11 @@
       showStatus("Open an agreement from the address, such as /rac/pad?agreement=10001");
       return;
     }
-    if (loading || editors.size) return;
+    if (editors.size) return;
+    if (loading) {
+      reloadAfter = true;
+      return;
+    }
     loading = true;
     try {
       const response = await fetch("/.netlify/functions/rac-pad?agreement=" + encodeURIComponent(agreement) + "&t=" + Date.now(), {
@@ -443,7 +490,17 @@
       showStatus("Could not load the agreement.", "error");
     } finally {
       loading = false;
+      if (reloadAfter) {
+        reloadAfter = false;
+        load();
+      }
     }
+  }
+
+  function showAgreement() {
+    editors.forEach((session) => session.cancel());
+    lastBody = "";
+    load();
   }
 
   function restart() {
@@ -454,34 +511,175 @@
     timer = window.setInterval(load, seconds * 1000);
   }
 
-  async function fullRestore(button) {
-    if (!board || !window.confirm("Restore all RAC demo data to backup1?")) return;
+  const loginEndpoint = "/.netlify/functions/rac-login";
+  const loginToggle = document.querySelector("#login-required");
+  const loginOpen = document.querySelector("#login-open");
+  let loginRequired = true;
+
+  function applyLogin(state) {
+    loginRequired = Boolean(state.required);
+    const signedIn = Boolean(state.loggedIn);
+    loginToggle.checked = loginRequired;
+    loginToggle.disabled = !signedIn;
+    loginOpen.hidden = signedIn || loginRequired;
+  }
+
+  async function refreshLogin() {
+    try {
+      const response = await fetch(loginEndpoint, { cache: "no-store", headers: { Accept: "application/json" } });
+      applyLogin(await response.json());
+    } catch {
+      applyLogin({ loggedIn: false, required: true });
+    }
+  }
+
+  async function setLoginRequired(required) {
+    if (loginToggle.disabled) return;
+    loginToggle.disabled = true;
+    try {
+      const response = await fetch(loginEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ required })
+      });
+      const state = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(state.error || "Could not change Login Required.");
+      applyLogin({ loggedIn: true, required: Boolean(state.required) });
+      showStatus(state.required ? "Login is required for RACPad." : "RACPad is open without login.", "ok");
+    } catch (error) {
+      showStatus(error.message || "Could not change Login Required.", "error");
+      loginToggle.checked = loginRequired;
+      loginToggle.disabled = false;
+    }
+  }
+
+  function openLogin() {
+    if (document.querySelector(".login-modal")) return;
+    const modal = document.createElement("div");
+    modal.className = "login-modal";
+    modal.innerHTML = '<form class="login-card"><h2>Login</h2><label>Username <input name="username" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><div class="login-actions"><button type="submit" class="primary">Log in</button><button type="button" data-cancel>Cancel</button></div><p role="alert"></p></form>';
+    document.body.append(modal);
+    const form = modal.querySelector("form");
+    modal.querySelector("[data-cancel]").addEventListener("click", () => modal.remove());
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const error = form.querySelector("p");
+      error.textContent = "";
+      const response = await fetch(loginEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ username: form.username.value, password: form.password.value })
+      }).catch(() => null);
+      const data = response ? await response.json().catch(() => ({})) : {};
+      if (!response || !response.ok) {
+        error.textContent = data.error || "Incorrect username or password.";
+        return;
+      }
+      modal.remove();
+      applyLogin({ loggedIn: true, required: Boolean(data.required) });
+      showStatus("Logged in.", "ok");
+    });
+    form.username.focus();
+  }
+
+  function backupLabel(backup) {
+    if (!backup || !backup.takenAt) return "";
+    const when = new Date(backup.takenAt).toLocaleString("en-US", {
+      month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    });
+    return "Backup: " + when;
+  }
+
+  async function showBackup() {
+    try {
+      const response = await fetch("/.netlify/functions/rac-pad?backup=info&t=" + Date.now(), {
+        headers: { Accept: "application/json" },
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => null);
+      backupNote.textContent = response.ok && data ? backupLabel(data) : "";
+    } catch {
+      backupNote.textContent = "";
+    }
+  }
+
+  async function demoAction(button, body, busy, fallback) {
     button.disabled = true;
-    showStatus("Restoring backup1…", "busy");
+    showStatus(busy, "busy");
     try {
       const response = await fetch("/.netlify/functions/rac-pad", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ action: "restore", backup: "backup1" })
+        body: JSON.stringify(body)
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data || data.ok !== true) {
-        showStatus(response.status === 401 ? "Your login expired. Log in again, then restore." : (data && data.error) || "Could not restore the demo data.", "error");
-        return;
-      }
-      const counts = Object.values(data.report || {}).reduce((sum, table) => ({
-        updated: sum.updated + table.updated,
-        recreated: sum.recreated + table.recreated
-      }), { updated: 0, recreated: 0 });
-      showStatus("Restored backup1: " + counts.updated + " updated, " + counts.recreated + " recreated.", "ok");
-      editors.forEach((session) => session.cancel());
-      lastBody = "";
-      await load();
+      if (response.ok && data && data.ok === true) return data;
+      if (response.status === 409 && data && data.needsConfirm) return data;
+      showStatus(response.status === 401 ? "Your login expired. Log in again, then try again." : (data && data.error) || fallback, "error");
+      return null;
     } catch {
-      showStatus("Could not restore the demo data. Check the connection and try again.", "error");
+      showStatus(fallback + " Check the connection and try again.", "error");
+      return null;
     } finally {
       button.disabled = false;
     }
+  }
+
+  function updatedCount(report) {
+    return Object.values(report || {}).reduce((sum, table) => sum + table.updated + table.recreated, 0);
+  }
+
+  async function reloadAfterDemo() {
+    editors.forEach((session) => session.cancel());
+    lastBody = "";
+    await load();
+  }
+
+  async function fullRestore(button) {
+    if (!board || !window.confirm("Restore all RAC demo data to the saved backup?")) return;
+    const data = await demoAction(button, { action: "restore", backup: "latest" }, "Restoring the backup…", "Could not restore the demo data.");
+    if (!data) return;
+    showStatus("Restored the backup: " + updatedCount(data.report) + " records updated.", "ok");
+    await reloadAfterDemo();
+  }
+
+  async function demoReady(button) {
+    if (!board || !window.confirm("Get the demo ready? This restores the saved backup, moves every date up to today and clears transcripts, summaries and models viewed.")) return;
+    const data = await demoAction(button, { action: "demoReady", backup: "latest" }, "Getting the demo ready…", "Could not get the demo ready.");
+    if (!data) return;
+    const days = Number(data.days) || 0;
+    const moved = days ? "dates moved " + days + (Math.abs(days) === 1 ? " day" : " days") : "dates already current";
+    showStatus("Demo ready: " + moved + ", " + updatedCount(data.report) + " records updated.", "ok");
+    await reloadAfterDemo();
+  }
+
+  async function saveBackup(button) {
+    if (!window.confirm("Replace the saved backup with the data in Airtable right now?")) return;
+    let data = await demoAction(button, { action: "saveBackup" }, "Saving the backup…", "Could not save the backup.");
+    if (data && data.needsConfirm) {
+      showStatus("");
+      if (!window.confirm(data.error + " Save it as the backup anyway?")) return;
+      data = await demoAction(button, { action: "saveBackup", force: true }, "Saving the backup…", "Could not save the backup.");
+    }
+    if (!data || !data.ok) return;
+    backupNote.textContent = backupLabel(data.backup);
+    showStatus("Backup saved.", "ok");
+  }
+
+  async function updateBackup(button) {
+    if (!window.confirm("Move all dates up to today and save a new backup?")) return;
+    let data = await demoAction(button, { action: "updateBackup" }, "Moving dates and saving the backup…", "Could not update the backup.");
+    if (data && data.needsConfirm) {
+      showStatus("");
+      if (!window.confirm(data.error + " Move the dates and save it as the backup anyway?")) return;
+      data = await demoAction(button, { action: "updateBackup", force: true }, "Moving dates and saving the backup…", "Could not update the backup.");
+    }
+    if (!data || !data.ok) return;
+    backupNote.textContent = backupLabel(data.backup);
+    const days = Number(data.days) || 0;
+    const moved = days ? "Dates moved " + days + (Math.abs(days) === 1 ? " day" : " days") : "Dates already current";
+    showStatus(moved + "; backup saved.", "ok");
+    await reloadAfterDemo();
   }
 
   function openPanel(title, key, editable) {
@@ -570,11 +768,23 @@
   otherAgreements.addEventListener("change", () => {
     const next = otherAgreements.value;
     if (!next || !board || next === board.agreement) return;
-    window.location.search = "?agreement=" + encodeURIComponent(next);
+    window.history.pushState(null, "", "?agreement=" + encodeURIComponent(next));
+    showAgreement();
   });
+  window.addEventListener("popstate", showAgreement);
   refreshEl.addEventListener("change", restart);
   const restoreButton = document.querySelector("#demo-full-restore");
   restoreButton.addEventListener("click", () => fullRestore(restoreButton));
+  const readyButton = document.querySelector("#demo-ready");
+  readyButton.addEventListener("click", () => demoReady(readyButton));
+  const saveBackupButton = document.querySelector("#demo-save-backup");
+  saveBackupButton.addEventListener("click", () => saveBackup(saveBackupButton));
+  const updateBackupButton = document.querySelector("#demo-update-backup");
+  updateBackupButton.addEventListener("click", () => updateBackup(updateBackupButton));
+  showBackup();
+  loginToggle.addEventListener("change", () => setLoginRequired(loginToggle.checked));
+  loginOpen.addEventListener("click", openLogin);
+  refreshLogin();
   refreshEl.value = "0";
   load();
   restart();
