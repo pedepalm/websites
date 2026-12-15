@@ -147,17 +147,32 @@ function requestBody(event) {
   }
 }
 
+// Reads give up quickly and retry once so a stalled Airtable call can't use up the 10-second function limit.
+const READ_TIMEOUT_MS = 3500;
+const WRITE_TIMEOUT_MS = 8000;
+
 async function airtable(token, url, options = {}, attempt = 0) {
-  const response = await fetch(url, {
-    method: options.method || "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-      ...(options.body ? { "Content-Type": "application/json" } : {})
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    signal: AbortSignal.timeout(8000)
-  });
+  const method = options.method || "GET";
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {})
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: AbortSignal.timeout(method === "GET" ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS)
+    });
+  } catch (error) {
+    if (method === "GET" && attempt < 1) return airtable(token, url, options, attempt + 1);
+    console.error("rac-pad airtable", method, "no response", (error && error.message) || "");
+    return { ok: false, data: null };
+  }
+  if (method === "GET" && response.status >= 500 && attempt < 1) {
+    return airtable(token, url, options, attempt + 1);
+  }
   if (response.status === 429 && attempt < 1) {
     await new Promise((resolve) => setTimeout(resolve, 1200));
     return airtable(token, url, options, attempt + 1);
@@ -747,11 +762,11 @@ exports.handler = async (event) => {
 };
 
 async function loadBoard(config, agreement, withInventory = true) {
-  const customers = await listAll(config.token, config.base, config.tables.customers);
-  const lines = await listAll(config.token, config.base, config.tables.agreements);
-  const inventory = withInventory
-    ? await listAll(config.token, config.base, config.tables.inventory)
-    : { ok: true, records: [] };
+  const [customers, lines, inventory] = await Promise.all([
+    listAll(config.token, config.base, config.tables.customers),
+    listAll(config.token, config.base, config.tables.agreements),
+    withInventory ? listAll(config.token, config.base, config.tables.inventory) : { ok: true, records: [] }
+  ]);
   if (!customers.ok || !lines.ok || !inventory.ok) return { ok: false };
   const customerKeys = mapKeys(customers.records, CUSTOMER_ALIASES);
   const lineKeys = learnLineKeys(lines.records);

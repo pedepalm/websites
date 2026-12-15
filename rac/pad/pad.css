@@ -604,8 +604,8 @@ tbody tr:nth-child(even) {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  width: min(840px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  width: min(672px, calc(100vw - 32px));
+  max-height: min(60vh, 640px);
   transform: translate(-50%, -50%);
   background: #fff;
   border: 1px solid #c8c8c8;

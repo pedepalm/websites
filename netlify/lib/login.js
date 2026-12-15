@@ -198,7 +198,7 @@ async function siteLoggedIn(event) {
   const store = blobStore(event, SITE_LOGIN.store);
   if (!store) return false;
   try {
-    const stamp = await store.get(`session:${presented}`);
+    const stamp = await withTimeout(store.get(`session:${presented}`), 3000);
     return typeof stamp === "string" && stamp.length === 64 && sameText(stamp, passwordStamp(password));
   } catch {
     return false;

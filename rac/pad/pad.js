@@ -36,6 +36,9 @@
   let lastBody = "";
   let loading = false;
   let reloadAfter = false;
+  const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
+  let retries = 0;
+  let retryTimer = 0;
   let timer = 0;
   let statusTimer = 0;
   let panelSync = null;
@@ -465,12 +468,21 @@
       return;
     }
     loading = true;
+    window.clearTimeout(retryTimer);
+    let failed = "";
     try {
       const response = await fetch("/.netlify/functions/rac-pad?agreement=" + encodeURIComponent(agreement) + "&t=" + Date.now(), {
         cache: "no-store",
-        headers: { Accept: "application/json" }
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(15000)
       });
       const body = await response.text();
+      if (response.status === 401) {
+        retries = 0;
+        showStatus("Log in to see this agreement.", "error");
+        openLogin();
+        return;
+      }
       if (!response.ok) {
         let data = null;
         try {
@@ -478,23 +490,44 @@
         } catch {
           data = null;
         }
-        showStatus((data && data.error) || "Could not load the agreement.", "error");
+        if (response.status === 404 || response.status === 400) {
+          retries = 0;
+          showStatus((data && data.error) || "Could not load the agreement.", "error");
+          return;
+        }
+        failed = (data && data.error) || "Could not load the agreement.";
         return;
       }
+      if (retries) showStatus("");
+      retries = 0;
       if (editors.size || body === lastBody) return;
       board = JSON.parse(body);
-      lastBody = body;
       if (status.textContent && !status.classList.contains("ok") && !status.classList.contains("busy")) showStatus("");
       render();
+      lastBody = body;
     } catch {
-      showStatus("Could not load the agreement.", "error");
+      failed = "Could not load the agreement.";
     } finally {
+      if (failed) scheduleRetry(failed);
       loading = false;
       if (reloadAfter) {
         reloadAfter = false;
         load();
       }
     }
+  }
+
+  // Failed loads retry on their own, even with polling stopped, so a slow first load never leaves the page empty.
+  function scheduleRetry(message) {
+    if (retries >= RETRY_DELAYS_MS.length) {
+      retries = 0;
+      showStatus(message + " Refresh the page to try again.", "error");
+      return;
+    }
+    const delay = RETRY_DELAYS_MS[retries];
+    retries += 1;
+    showStatus(board ? message + " Retrying…" : "Still loading the agreement. Retrying…", "busy");
+    retryTimer = window.setTimeout(load, delay);
   }
 
   function showAgreement() {
@@ -519,6 +552,7 @@
   function applyLogin(state) {
     loginRequired = Boolean(state.required);
     const signedIn = Boolean(state.loggedIn);
+    if (!loginToggle || !loginOpen) return;
     loginToggle.checked = loginRequired;
     loginToggle.disabled = !signedIn;
     loginOpen.hidden = signedIn || loginRequired;
@@ -578,6 +612,8 @@
       modal.remove();
       applyLogin({ loggedIn: true, required: Boolean(data.required) });
       showStatus("Logged in.", "ok");
+      lastBody = "";
+      load();
     });
     form.username.focus();
   }
@@ -763,8 +799,18 @@
     });
   }
 
-  document.querySelector("#open-transcript").addEventListener("click", () => openPanel("Last Transcript", "transcript", false));
-  document.querySelector("#open-summary").addEventListener("click", () => openPanel("Last Transcript Summary", "summary", true));
+  // Load the data before wiring the controls, so a missing control (for example a stale cached page) can't stop it.
+  refreshEl.value = "0";
+  load();
+  restart();
+
+  function onClick(selector, handler) {
+    const element = document.querySelector(selector);
+    if (element) element.addEventListener("click", () => handler(element));
+  }
+
+  onClick("#open-transcript", () => openPanel("Last Transcript", "transcript", false));
+  onClick("#open-summary", () => openPanel("Last Transcript Summary", "summary", true));
   otherAgreements.addEventListener("change", () => {
     const next = otherAgreements.value;
     if (!next || !board || next === board.agreement) return;
@@ -773,19 +819,12 @@
   });
   window.addEventListener("popstate", showAgreement);
   refreshEl.addEventListener("change", restart);
-  const restoreButton = document.querySelector("#demo-full-restore");
-  restoreButton.addEventListener("click", () => fullRestore(restoreButton));
-  const readyButton = document.querySelector("#demo-ready");
-  readyButton.addEventListener("click", () => demoReady(readyButton));
-  const saveBackupButton = document.querySelector("#demo-save-backup");
-  saveBackupButton.addEventListener("click", () => saveBackup(saveBackupButton));
-  const updateBackupButton = document.querySelector("#demo-update-backup");
-  updateBackupButton.addEventListener("click", () => updateBackup(updateBackupButton));
-  showBackup();
-  loginToggle.addEventListener("change", () => setLoginRequired(loginToggle.checked));
-  loginOpen.addEventListener("click", openLogin);
-  refreshLogin();
-  refreshEl.value = "0";
-  load();
-  restart();
+  onClick("#demo-full-restore", fullRestore);
+  onClick("#demo-ready", demoReady);
+  onClick("#demo-save-backup", saveBackup);
+  onClick("#demo-update-backup", updateBackup);
+  if (loginToggle) loginToggle.addEventListener("change", () => setLoginRequired(loginToggle.checked));
+  if (loginOpen) loginOpen.addEventListener("click", openLogin);
+  if (backupNote) showBackup();
+  if (loginToggle && loginOpen) refreshLogin();
 })();
