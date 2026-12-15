@@ -14,6 +14,7 @@
   const nextTotal = document.querySelector("#next-total");
   const balanceTotal = document.querySelector("#balance-total");
   const pastDueTotal = document.querySelector("#past-due-total");
+  const pastDueAggregate = document.querySelector("#past-due-aggregate");
   const agreementTitle = document.querySelector("#agreement-title");
   const agreementChoose = document.querySelector("#agreement-choose");
   const agreementPicker = document.querySelector("#agreement-picker");
@@ -308,6 +309,7 @@
     const customer = board.customer || (board.customer = {});
     rangeLow.textContent = money(customer.rangeLow);
     rangeHigh.textContent = money(customer.rangeHigh);
+    pastDueAggregate.textContent = money(customer.pastDueAggregate);
     customerFields.replaceChildren();
     editable.forEach(([name, label]) => customerFields.append(fieldNode(name, label)));
     customerFields.append(languageNode());
@@ -493,6 +495,7 @@
     nextTotal.textContent = "—";
     balanceTotal.textContent = "—";
     pastDueTotal.textContent = "—";
+    pastDueAggregate.textContent = "—";
   }
 
   async function loadAgreementList() {

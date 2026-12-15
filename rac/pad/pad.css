@@ -143,6 +143,15 @@ h2 {
   gap: 4px 56px;
 }
 
+.aggregate-past-due {
+  margin-top: 8px;
+}
+
+.aggregate-past-due p {
+  color: #e31937;
+  font-weight: 700;
+}
+
 .actions,
 .row-actions {
   display: flex;

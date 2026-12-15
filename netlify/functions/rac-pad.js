@@ -399,10 +399,15 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
   const viewed = modelsFrom(field(customerFields, customerKeySource.websiteNav)).length
     ? modelsFrom(field(customerFields, customerKeySource.websiteNav))
     : modelsFrom(field(first.fields, lineKeys.websiteNav));
+  const pastBalanceKey = !customer ? ""
+    : sameText(plain(field(customer.fields, customerKeys.agreement1), 40), agreement) ? customerKeys.pastBalance1
+      : sameText(plain(field(customer.fields, customerKeys.agreement2), 40), agreement) ? customerKeys.pastBalance2
+        : "";
+  const pastDueTotal = pastBalanceKey ? moneyNumber(field(customer.fields, pastBalanceKey)) : null;
   const pastBalances = customer
     ? [customerKeys.pastBalance1, customerKeys.pastBalance2].map((key) => moneyNumber(field(customer.fields, key))).filter((value) => value != null)
     : [];
-  const pastDueTotal = pastBalances.length ? Math.round(pastBalances.reduce((sum, value) => sum + value, 0) * 100) / 100 : null;
+  const pastDueAggregate = pastBalances.length ? Math.round(pastBalances.reduce((sum, value) => sum + value, 0) * 100) / 100 : null;
   const phone = read("phone", 40);
   const agreementNumbers = new Set(customerAgreements(customer, customerKeys).filter((number) => !sameText(number, agreement)));
   lines.forEach((row) => {
@@ -431,6 +436,7 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
       rangeLow: read("rangeLow", 40),
       rangeHigh: read("rangeHigh", 40),
       pastDueTotal,
+      pastDueAggregate,
       models: modelLinks(viewed, inventory, inventoryKeys)
     },
     otherAgreements: [...agreementNumbers].sort(),
