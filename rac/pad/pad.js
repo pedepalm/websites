@@ -786,14 +786,17 @@
   const loginEndpoint = "/.netlify/functions/rac-login";
   const loginToggle = document.querySelector("#login-required");
   const loginOpen = document.querySelector("#login-open");
+  const saveBackupButton = document.querySelector("#demo-save-backup");
   let loginRequired = true;
 
   function applyLogin(state) {
     loginRequired = Boolean(state.required);
     const signedIn = Boolean(state.loggedIn);
+    if (saveBackupButton) saveBackupButton.hidden = !signedIn;
     if (!loginToggle || !loginOpen) return;
     loginToggle.checked = loginRequired;
     loginToggle.disabled = !signedIn;
+    // Hidden while login is required so the gate stays the only login prompt.
     loginOpen.hidden = signedIn || loginRequired;
   }
 

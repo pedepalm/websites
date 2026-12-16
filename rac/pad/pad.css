@@ -67,12 +67,36 @@ h1 span {
   gap: 6px;
 }
 
+.pad-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .pad-controls label {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
+}
+
+.pad-controls #login-open {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+html.dark .pad-controls #login-open {
+  background: #111;
+  color: #fff;
+  border-color: #555;
 }
 
 .pad-controls select {
