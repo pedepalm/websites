@@ -1,5 +1,6 @@
 /* Public past-due dates and payments for the RAC payment page.
-   A payment returns only the updated past-due balances. The Airtable token stays on the server. */
+   A payment returns the updated past-due balances and any past-due dates cleared
+   because that agreement is fully paid. The Airtable token stays on the server. */
 const { demoConfig } = require("../lib/airtable-demos");
 
 const AGREEMENT = /^[A-Za-z0-9-]{1,40}$/;
@@ -156,6 +157,27 @@ function balanceKey(record, mapped, number) {
   return same(record.fields[mapped.agreement1], number) ? mapped.balance1 : mapped.balance2;
 }
 
+function dateKey(record, mapped, number) {
+  return same(record.fields[mapped.agreement1], number) ? mapped.date1 : mapped.date2;
+}
+
+function paymentFields(slots, amount) {
+  const allocated = applyPayment(slots.map((slot) => moneyNumber(slot.current)), amount);
+  const fields = {};
+  const balances = {};
+  const dates = {};
+  slots.forEach((slot, index) => {
+    const nextBalance = cents(allocated[index]);
+    fields[slot.key] = storedMoney(slot.current, nextBalance);
+    balances[slot.number] = nextBalance.toFixed(2);
+    if (nextBalance === 0 && slot.dateField && slot.dateField !== slot.key) {
+      fields[slot.dateField] = null;
+      dates[slot.number] = "";
+    }
+  });
+  return { fields, balances, dates };
+}
+
 exports.handler = async (event) => {
   try {
     if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: { "Cache-Control": "no-store" } };
@@ -198,24 +220,17 @@ exports.handler = async (event) => {
 
     const slots = agreements.map((number) => {
       const key = balanceKey(row, mapped, number);
-      return { number, key, current: row.fields[key] };
+      return { number, key, current: row.fields[key], dateField: dateKey(row, mapped, number) };
     });
     if (slots.some((slot) => !slot.key) || new Set(slots.map((slot) => slot.key)).size !== slots.length) {
       return json(502, { error: "Could not load the payment." });
     }
 
-    const next = applyPayment(slots.map((slot) => moneyNumber(slot.current)), amount);
-    const fields = {};
-    const balances = {};
-    slots.forEach((slot, index) => {
-      fields[slot.key] = storedMoney(slot.current, next[index]);
-      balances[slot.number] = cents(next[index]).toFixed(2);
-    });
-
+    const payment = paymentFields(slots, amount);
     const url = `https://api.airtable.com/v0/${encodeURIComponent(config.base)}/${encodeURIComponent(config.tables.customers)}/${row.id}`;
-    const saved = await airtable(config.token, url, { method: "PATCH", body: { fields } });
+    const saved = await airtable(config.token, url, { method: "PATCH", body: { fields: payment.fields } });
     if (!saved.ok) return json(502, { error: "Could not save the payment." });
-    return json(200, { balances });
+    return json(200, { balances: payment.balances, dates: payment.dates });
   } catch (error) {
     console.error("rac-pay", (error && error.message) || "failed");
     return json(502, { error: "Could not load the payment." });

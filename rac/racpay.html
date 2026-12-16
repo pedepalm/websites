@@ -93,7 +93,7 @@
       padding: 4px 14px;
       background: var(--yellow);
       border-radius: 999px;
-      color: var(--navy);
+      color: #000;
       font-size: 16px;
       font-weight: 800;
       letter-spacing: 0.08em;
@@ -119,23 +119,51 @@
       border-radius: 18px;
     }
 
+    .card-panel {
+      display: flex;
+      justify-content: center;
+      margin: 0 0 14px;
+    }
+
+    .drawn-card {
+      position: relative;
+      width: min(320px, 100%);
+      aspect-ratio: 1.586 / 1;
+      padding: 18px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: #141414;
+      border-radius: 18px;
+      box-shadow: 0 10px 22px rgba(20, 24, 40, 0.18);
+    }
+
+    .contactless {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      width: 42px;
+      height: 42px;
+      transform: rotate(-38deg);
+    }
+
     .card-kicker {
-      margin: 0 0 8px;
-      color: var(--blue);
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-align: center;
-      text-transform: uppercase;
+      margin: 0 0 6px;
+      color: #d7d7d7;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
     }
 
     .card-line {
       margin: 0;
-      color: var(--navy);
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      text-align: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      white-space: nowrap;
     }
 
     h2 {
@@ -281,6 +309,8 @@
 
     .pay-paypal .pal { color: #009cde; }
 
+    .paypal-label { white-space: nowrap; }
+
     .pay-venmo {
       background: #008cff;
       color: #fff;
@@ -327,7 +357,7 @@
 
     @media (max-width: 800px) {
       h1 { font-size: 28px; }
-      .card-line { font-size: 22px; }
+      .card-line { font-size: 15px; letter-spacing: 0.05em; }
       .pay-note, .pay-wallet { font-size: 16px; }
       .header-note { display: none; }
       .summary { grid-template-columns: 1fr; }
@@ -355,9 +385,18 @@
   </div>
 
   <main class="wrap page">
-    <section class="panel">
-      <p class="card-kicker">Card</p>
-      <p class="card-line" id="card-line">**** **** ****</p>
+    <section class="card-panel">
+      <div class="drawn-card">
+        <svg class="contactless" viewBox="0 0 32 32" aria-hidden="true">
+          <g fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round">
+            <path d="M8 23.5c2.4-2.8 2.4-7.2 0-10"/>
+            <path d="M14 27c3.8-4.4 3.8-12.6 0-17"/>
+            <path d="M20 30.5c5.2-6 5.2-18 0-24"/>
+          </g>
+        </svg>
+        <p class="card-kicker">Card number</p>
+        <p class="card-line" id="card-line">**** **** ****</p>
+      </div>
     </section>
     <section class="panel" id="details">
       <h2>Agreements</h2>
@@ -377,7 +416,7 @@
           </svg>
           Pay with Google Pay
         </button>
-        <button class="pay-wallet pay-paypal" type="button">Pay with Pay<span class="pal">Pal</span></button>
+        <button class="pay-wallet pay-paypal" type="button"><span class="paypal-label">Pay with Pay<span class="pal">Pal</span></span></button>
         <button class="pay-wallet pay-venmo" type="button">Pay with Venmo</button>
         <p class="pay-status" id="pay-status" hidden></p>
       </div>
@@ -518,6 +557,14 @@
           const left = details.querySelector("[data-summary='Remaining']");
           if (due) due.textContent = money(totalNow);
           if (left) left.textContent = money(totalNow);
+          const dates = result.data.dates && typeof result.data.dates === "object" && !Array.isArray(result.data.dates) ? result.data.dates : {};
+          details.querySelectorAll("[data-agreement]").forEach((cell) => {
+            const agreement = cell.dataset.agreement;
+            if (!Object.prototype.hasOwnProperty.call(dates, agreement) || dates[agreement] !== "") return;
+            const next = balances[agreement];
+            if (next == null || next === "" || Number(next) !== 0) return;
+            cell.textContent = "—";
+          });
           status.textContent = "Payment received.";
           status.hidden = false;
         }).catch(() => {
