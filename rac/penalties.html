@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Penalty Policies | Rent-A-Center</title>
+  <link rel="icon" href="images/rac-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #1f2a5c;
+      --blue: #0057b8;
+      --yellow: #ffd100;
+      --red: #e31937;
+      --ink: #1c2233;
+      --muted: #5a6275;
+      --line: #e3e6ee;
+      --card: #ffffff;
+      --page: #f4f6fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "Nunito Sans", "Segoe UI", sans-serif;
+      font-size: 18px;
+      line-height: 1.65;
+    }
+
+    .site-header {
+      background: var(--navy);
+      border-bottom: 6px solid var(--yellow);
+    }
+
+    .site-header .inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .brand img {
+      display: block;
+      width: 76px;
+      height: 76px;
+    }
+
+    .brand span {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .header-note {
+      color: #dfe4f3;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .header-note strong {
+      color: var(--yellow);
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--blue) 0%, #003f8a 100%);
+      color: #fff;
+    }
+
+    .hero .inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 54px 28px 58px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 14px;
+      padding: 4px 14px;
+      background: var(--yellow);
+      border-radius: 999px;
+      color: var(--navy);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      max-width: 820px;
+      margin: 0 0 14px;
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.12;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin: 0;
+      color: #e6ecfa;
+      font-size: 20px;
+    }
+
+    .hero .effective {
+      margin-top: 22px;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 36px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 28px 64px;
+    }
+
+    .toc {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      padding: 22px 22px 18px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-top: 5px solid var(--yellow);
+      border-radius: 14px;
+    }
+
+    .toc h2 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 16px;
+    }
+
+    .toc li {
+      margin: 6px 0;
+    }
+
+    .toc a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .toc a:hover {
+      text-decoration: underline;
+    }
+
+    .content section {
+      margin: 0 0 24px;
+      padding: 30px 34px 26px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      scroll-margin-top: 20px;
+    }
+
+    .content h2 {
+      margin: 0 0 12px;
+      color: var(--blue);
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .content h3 {
+      margin: 22px 0 6px;
+      color: var(--navy);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .content p {
+      margin: 0 0 14px;
+    }
+
+    .content ul {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+
+    .content li {
+      margin: 6px 0;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-right: 8px;
+      padding: 2px 10px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      vertical-align: middle;
+    }
+
+    .tag.rto {
+      background: var(--blue);
+    }
+
+    .tag.lto {
+      background: var(--navy);
+    }
+
+    .callout {
+      margin: 18px 0 6px;
+      padding: 16px 20px;
+      background: #fff8d6;
+      border-left: 6px solid var(--yellow);
+      border-radius: 10px;
+    }
+
+    .callout strong {
+      color: var(--navy);
+    }
+
+    .callout.red {
+      background: #fdecef;
+      border-left-color: var(--red);
+    }
+
+    .compare {
+      width: 100%;
+      margin: 8px 0 6px;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 16px;
+    }
+
+    .compare th,
+    .compare td {
+      padding: 13px 16px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .compare thead th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .compare thead th:nth-child(2) {
+      background: var(--blue);
+    }
+
+    .compare tbody th {
+      width: 26%;
+      color: var(--navy);
+      font-weight: 800;
+    }
+
+    .compare tbody tr:nth-child(even) {
+      background: #f7f9fc;
+    }
+
+    .compare tbody tr:last-child th,
+    .compare tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .amount {
+      color: var(--red);
+      font-weight: 800;
+    }
+
+    .contact {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .contact div {
+      padding: 16px 18px;
+      background: var(--page);
+      border-radius: 12px;
+    }
+
+    .contact strong {
+      display: block;
+      color: var(--navy);
+      font-weight: 800;
+    }
+
+    .site-footer {
+      background: var(--navy);
+      border-top: 6px solid var(--yellow);
+      color: #cfd6ea;
+      font-size: 14px;
+    }
+
+    .site-footer .inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 28px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .toc {
+        position: static;
+      }
+
+      .hero h1 {
+        font-size: 34px;
+      }
+
+      .contact {
+        grid-template-columns: 1fr;
+      }
+
+      .header-note {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="#top" aria-label="Rent-A-Center penalty policies">
+        <img src="images/rac-logo.png" alt="Rent-A-Center">
+        <span>Penalty Policies</span>
+      </a>
+      <p class="header-note">No credit needed. <strong>Flexible payments.</strong> Return any time.</p>
+    </div>
+  </header>
+
+  <div class="hero" id="top">
+    <div class="inner">
+      <p class="eyebrow">Customer policies</p>
+      <h1>Rent-to-Own and Lease-to-Own Penalty Policies</h1>
+      <p>Clear, simple rules for late payments, returned payments, early purchase and returns, so you always know where you stand with your agreement.</p>
+      <p class="effective">Effective January 1, 2027</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#rto">Rent-to-Own</a></li>
+        <li><a href="#lto">Lease-to-Own</a></li>
+        <li><a href="#compare">RTO and LTO side by side</a></li>
+        <li><a href="#returned">Returned payment fees</a></li>
+        <li><a href="#damage">Damage, loss and theft</a></li>
+        <li><a href="#extensions">Payment extensions</a></li>
+        <li><a href="#past-due">Past-due accounts</a></li>
+        <li><a href="#rights">Your rights</a></li>
+        <li><a href="#contact">Contact us</a></li>
+      </ol>
+    </nav>
+
+    <main class="content">
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>At Rent-A-Center, we want every customer to enjoy the furniture, appliances and electronics they choose without worrying about surprise costs. This policy explains, in plain language, the fees and penalties that may apply to Rent-to-Own (RTO) and Lease-to-Own (LTO) agreements, and the many ways we work with you to avoid them.</p>
+        <p>Most customers never pay a penalty. Payments made on or before the due date, or within the grace period, carry no extra charge. When life gets in the way, our store teams can help you choose a payment extension, change your payment date or return your item with no penalty at all.</p>
+        <div class="callout">
+          <strong>Our promise:</strong> every fee on this page is listed in your agreement before you sign, and no fee is ever added without notice. Ownership is always your choice, and returning an item is always an option.
+        </div>
+      </section>
+
+      <section id="rto">
+        <h2><span class="tag rto">RTO</span>Rent-to-Own agreements</h2>
+        <p>A Rent-to-Own agreement lets you rent an item week to week or month to month, with every on-time payment counting toward ownership. You own the item once you make all scheduled payments, or sooner through early purchase. There is no long-term obligation: you may stop renting at any time by returning the item.</p>
+
+        <h3>Grace period</h3>
+        <p>Weekly agreements include a <strong>2-day grace period</strong> and monthly agreements include a <strong>5-day grace period</strong> after each due date. Payments received during the grace period are treated as on time and keep your ownership progress fully intact.</p>
+
+        <h3>Late fee</h3>
+        <p>If a payment is not received by the end of the grace period, a late fee of <span class="amount">$5.00</span> applies to weekly agreements and <span class="amount">$10.00</span> to monthly agreements. Late fees are never more than <strong>10% of the scheduled payment</strong>, and only one late fee applies to each missed payment, no matter how long it remains unpaid.</p>
+
+        <h3>Reinstatement</h3>
+        <p>If your agreement ends because of non-payment, you may reinstate it within <strong>30 days</strong> by paying the past-due amount. Your item, your payment history and your progress toward ownership are all restored. If the item was returned, we will deliver the same item or one of equal quality whenever one is available.</p>
+
+        <h3>Early purchase option</h3>
+        <p>You may buy your item at any time. During the first 90 days, the early purchase price is the cash price plus any rental payments due. After 90 days, the price is <strong>55% of the remaining balance</strong>. There is never a penalty for paying off early; early purchase always saves you money.</p>
+
+        <h3>Returning your item</h3>
+        <p>You can return your item at any time, for any reason, without a cancellation fee. Simply bring your account current through the return date. Returning an item does not affect your ability to rent from us again.</p>
+      </section>
+
+      <section id="lto">
+        <h2><span class="tag lto">LTO</span>Lease-to-Own agreements</h2>
+        <p>A Lease-to-Own agreement sets a fixed lease term, typically 12, 24 or 36 months, with an option to purchase the item during or at the end of the lease. LTO agreements usually offer a lower scheduled payment than RTO in exchange for a defined term. The agreement shows your full term cost, your purchase option price and your payment schedule before you sign.</p>
+
+        <h3>Grace period and late fee</h3>
+        <p>LTO agreements include a <strong>5-day grace period</strong> for both weekly and monthly schedules. After the grace period, a late fee of <span class="amount">$10.00</span> or <strong>5% of the scheduled payment</strong>, whichever is less, applies. Only one late fee applies to each missed payment.</p>
+
+        <h3>Early termination</h3>
+        <p>You may end a Lease-to-Own agreement early by returning the item in good condition. There is <strong>no early termination fee</strong> when the account is current. If payments are past due at the time of return, only the past-due payments and any late fees already applied are owed.</p>
+
+        <h3>End-of-lease buyout window</h3>
+        <p>At the end of your lease term, you have a <strong>30-day buyout window</strong> to exercise your purchase option at the price shown in your agreement. If you choose not to buy, simply return the item within the window and nothing more is owed. Customers who complete every scheduled payment on time receive ownership automatically with no buyout payment required.</p>
+
+        <h3>Missed-payment schedule</h3>
+        <ul>
+          <li><strong>Days 1 to 5:</strong> grace period. No fee, and a friendly reminder by text or email.</li>
+          <li><strong>Day 6:</strong> one late fee is applied, and your store contacts you to discuss options.</li>
+          <li><strong>Days 7 to 30:</strong> you may bring the account current, request a payment extension or return the item.</li>
+          <li><strong>After day 30:</strong> the lease may end, and reinstatement is available within 30 days by paying the past-due amount.</li>
+        </ul>
+      </section>
+
+      <section id="compare">
+        <h2>RTO and LTO side by side</h2>
+        <p>Both agreement types are built around flexibility. The table below summarizes the most important differences.</p>
+        <table class="compare">
+          <thead>
+            <tr>
+              <th scope="col">Policy</th>
+              <th scope="col">Rent-to-Own (RTO)</th>
+              <th scope="col">Lease-to-Own (LTO)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Term</th><td>Week to week or month to month, no fixed term</td><td>Fixed 12, 24 or 36 month lease</td></tr>
+            <tr><th scope="row">Grace period</th><td>2 days weekly, 5 days monthly</td><td>5 days on every schedule</td></tr>
+            <tr><th scope="row">Late fee</th><td><span class="amount">$5.00</span> weekly, <span class="amount">$10.00</span> monthly, capped at 10%</td><td><span class="amount">$10.00</span> or 5% of the payment, whichever is less</td></tr>
+            <tr><th scope="row">Returned payment fee</th><td><span class="amount">$25.00</span></td><td><span class="amount">$25.00</span></td></tr>
+            <tr><th scope="row">Reinstatement</th><td>Within 30 days, progress restored</td><td>Within 30 days, lease restored</td></tr>
+            <tr><th scope="row">Early purchase</th><td>Any time; 55% of the remaining balance after 90 days</td><td>Any time at the purchase option price</td></tr>
+            <tr><th scope="row">Ending early</th><td>Return any time, no fee</td><td>Return any time, no fee when current</td></tr>
+            <tr><th scope="row">Damage and loss</th><td>Covered with the optional protection plan</td><td>Covered with the optional protection plan</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="returned">
+        <h2>Returned payment fees</h2>
+        <p>When a payment is returned unpaid, a returned payment fee of <span class="amount">$25.00</span> applies, or the lower amount set by your state. This includes a check returned for insufficient funds, a declined debit or credit card on a scheduled automatic payment, and a reversed bank (ACH) payment.</p>
+        <p>We will notify you within two business days and give you the chance to make the payment another way. If an automatic payment is declined, we retry it once, at no additional charge, before any fee is applied. Only one returned payment fee applies to each scheduled payment.</p>
+      </section>
+
+      <section id="damage">
+        <h2>Damage, loss and theft</h2>
+        <p>Normal wear and tear is expected and never results in a charge. Items returned with damage beyond normal use, or items that are lost or stolen, may be subject to a charge of up to the early purchase price shown in your agreement.</p>
+        <p>Our optional protection plan covers accidental damage, loss and theft for a small weekly or monthly amount. With the plan, a covered item is repaired or replaced at no cost to you. For theft, please provide a police report within 10 days so we can process your claim quickly.</p>
+        <div class="callout">
+          <strong>Service is included.</strong> Repairs from normal use are always covered at no charge while your agreement is active. Call your store, and we will repair the item or provide a loaner while it is serviced.
+        </div>
+      </section>
+
+      <section id="extensions">
+        <h2>Payment extensions</h2>
+        <p>If you know a payment will be late, contact your store before the due date to request a payment extension. An approved extension moves your due date by up to <strong>7 days for weekly</strong> or <strong>14 days for monthly</strong> agreements, with <strong>no late fee</strong>. Extensions are available up to four times in any 12-month period, and your payment history stays in good standing.</p>
+      </section>
+
+      <section id="past-due">
+        <h2>Past-due accounts</h2>
+        <p>When an account becomes past due, we focus on helping you get back on track. You will receive reminders by text, email or phone, and a store team member will reach out to review options such as a payment extension, a new payment date or a lower-cost replacement item.</p>
+        <p>Your past-due balance is the total of all scheduled payments not yet received, plus any late fees already applied. You can bring your account current at any time in the store, online or by phone, and your agreement continues as if the payment had been on time.</p>
+        <div class="callout red">
+          <strong>Returning the item is always an option.</strong> If an account remains past due for more than 30 days and we cannot reach an arrangement, we may schedule a time to pick up the item. We will always contact you in advance, and we never charge a pickup fee.
+        </div>
+      </section>
+
+      <section id="rights">
+        <h2>Your rights</h2>
+        <ul>
+          <li>You may end any agreement at any time by returning the item, with no cancellation penalty.</li>
+          <li>Every fee is disclosed in your agreement before you sign, and no new fee is added without written notice.</li>
+          <li>You may request a full payment history at any time, free of charge.</li>
+          <li>Where state law sets lower fees or longer grace periods, the state rule applies.</li>
+          <li>You may dispute any fee, and we respond within 10 business days.</li>
+        </ul>
+      </section>
+
+      <section id="contact">
+        <h2>Contact us</h2>
+        <p>Questions about a fee or your agreement? Our team is happy to help.</p>
+        <div class="contact">
+          <div><strong>Visit your store</strong>Bring your agreement number, and any associate can review your account.</div>
+          <div><strong>Call us</strong>1-800-555-0142<br>Monday to Saturday, 8 a.m. to 8 p.m.</div>
+          <div><strong>Online</strong>Sign in to your account to view payments, request an extension or make a payment.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>&copy; 2026 Rent-A-Center. All rights reserved.</span>
+      <span>Sample policy for demonstration purposes.</span>
+    </div>
+  </footer>
+</body>
+</html>
