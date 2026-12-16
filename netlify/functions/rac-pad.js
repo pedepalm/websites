@@ -14,6 +14,8 @@ const DEMO_CLEAR = { customer: ["AiTranscript", "AiSummary", "websiteNav"] };
 const COMPUTED_FIELDS = ["baseRTOcostWeek", "baseLTOcostWeek"];
 // Columns deleted from Airtable that older saved backups still list; writing them fails the whole batch.
 const REMOVED_FIELDS = { agreements: ["pastDue", "pastDueBalance"] };
+// Airtable omits empty fields, so a column that is blank everywhere would otherwise be missing from the backup.
+const KNOWN_FIELDS = { customer: ["optIn", "abcUserId"] };
 const DEMO_TIME_ZONE = "America/Chicago";
 const DAY = 86400000;
 
@@ -564,7 +566,7 @@ async function takeBackup(config) {
     const loaded = await listAll(config.token, config.base, table);
     if (!loaded.ok) return { ok: false };
     await pause(250);
-    const fields = new Set();
+    const fields = new Set(KNOWN_FIELDS[name] || []);
     const nonWritable = new Set([...(BACKUPS.backup1.tables[name].nonWritable || []), ...COMPUTED_FIELDS]);
     loaded.records.forEach((record) => Object.entries(record.fields).forEach(([key, value]) => {
       fields.add(key);
