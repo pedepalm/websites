@@ -690,6 +690,13 @@
     render();
   }
 
+  function quotedSummary(value) {
+    let text = String(value);
+    if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) text = text.slice(1, -1);
+    if (!text.startsWith("...")) text = "..." + text;
+    return '"' + text + '"';
+  }
+
   function showCall(call) {
     document.querySelector(".call-modal")?.remove();
     const agreement = String(call.agreement || "");
@@ -741,7 +748,7 @@
     if (call.summary) {
       const summary = document.createElement("div");
       summary.className = "call-summary";
-      summary.textContent = String(call.summary);
+      summary.textContent = quotedSummary(call.summary);
       card.append(summary);
     }
     modal.append(card);
