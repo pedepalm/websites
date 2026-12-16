@@ -190,6 +190,8 @@ const SITE_LOGIN = {
   flag: ""
 };
 
+// Admin is a site_login session stamped with the hash of LOGIN_PASSWORD.
+// A demo_login session is stamped with the hash of DEMO_LOGIN_PASSWORD, so it does not match.
 async function siteLoggedIn(event) {
   const password = cleanSecret(process.env[SITE_LOGIN.passwordEnv]);
   if (!password) return false;

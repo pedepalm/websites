@@ -786,18 +786,17 @@
   const loginEndpoint = "/.netlify/functions/rac-login";
   const loginToggle = document.querySelector("#login-required");
   const loginOpen = document.querySelector("#login-open");
-  const saveBackupButton = document.querySelector("#demo-save-backup");
   let loginRequired = true;
+  let loggedIn = false;
 
   function applyLogin(state) {
     loginRequired = Boolean(state.required);
-    const signedIn = Boolean(state.loggedIn);
-    if (saveBackupButton) saveBackupButton.hidden = !signedIn;
+    loggedIn = Boolean(state.loggedIn);
     if (!loginToggle || !loginOpen) return;
     loginToggle.checked = loginRequired;
-    loginToggle.disabled = !signedIn;
+    loginToggle.disabled = !loggedIn;
     // Hidden while login is required so the gate stays the only login prompt.
-    loginOpen.hidden = signedIn || loginRequired;
+    loginOpen.hidden = loggedIn || loginRequired;
   }
 
   async function refreshLogin() {
@@ -891,6 +890,10 @@
         body: JSON.stringify(body)
       });
       const data = await response.json().catch(() => null);
+      if (data && data.admin === false) {
+        showStatus("You have to be an admin to do that.", "error");
+        return null;
+      }
       if (response.ok && data && data.ok === true) return data;
       if (response.status === 409 && data && data.needsConfirm) return data;
       showStatus(response.status === 401 ? "Your login expired. Log in again, then try again." : (data && data.error) || fallback, "error");
@@ -914,7 +917,7 @@
   }
 
   async function fullRestore(button) {
-    if (!board || !window.confirm("Restore all RAC demo data to the saved backup?")) return;
+    if (!window.confirm("Restore all RAC demo data to the saved backup?")) return;
     const data = await demoAction(button, { action: "restore", backup: "latest" }, "Restoring the backup…", "Could not restore the demo data.");
     if (!data) return;
     showStatus("Restored the backup: " + updatedCount(data.report) + " records updated.", "ok");
@@ -922,7 +925,7 @@
   }
 
   async function demoReady(button) {
-    if (!board || !window.confirm("Get the demo ready? This restores the saved backup, moves every date up to today and clears transcripts, summaries and models viewed.")) return;
+    if (!window.confirm("Get the demo ready? This restores the saved backup, moves every date up to today and clears transcripts, summaries and models viewed.")) return;
     const data = await demoAction(button, { action: "demoReady", backup: "latest" }, "Getting the demo ready…", "Could not get the demo ready.");
     if (!data) return;
     const days = Number(data.days) || 0;
@@ -932,6 +935,10 @@
   }
 
   async function saveBackup(button) {
+    if (!loggedIn) {
+      showStatus("You have to be an admin to do that.", "error");
+      return;
+    }
     if (!window.confirm("Replace the saved backup with the data in Airtable right now?")) return;
     let data = await demoAction(button, { action: "saveBackup" }, "Saving the backup…", "Could not save the backup.");
     if (data && data.needsConfirm) {

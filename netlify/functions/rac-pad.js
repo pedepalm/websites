@@ -1,6 +1,6 @@
 /* RACPad agreement board and public product prices. The Airtable token stays on the server. */
 const { demoConfig } = require("../lib/airtable-demos");
-const { racAllowed, blobStore, withTimeout } = require("../lib/login");
+const { racAllowed, siteLoggedIn, blobStore, withTimeout } = require("../lib/login");
 
 const BACKUPS = { backup1: require("../lib/rac-backup1.json") };
 const BACKUP_TABLES = { customer: "customers", agreements: "agreements", storeInventory: "inventory" };
@@ -728,6 +728,8 @@ exports.handler = async (event) => {
       return json(200, { ok: true, backup: backupInfo(snapshot), days, report: ready.report });
     }
     if (body.action === "saveBackup" || body.action === "updateBackup") {
+      // Only a site_login session stamped with LOGIN_PASSWORD may write the backup.
+      if (!(await siteLoggedIn(event))) return json(403, { admin: false, error: "You have to be an admin to do that." });
       const store = blobStore(event, BACKUP_STORE);
       if (!store) return json(503, { error: "Backups are not available." });
       const days = body.action === "updateBackup"
