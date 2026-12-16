@@ -50,8 +50,12 @@ function requestBody(event) {
 
 function json(statusCode, payload, cookies) {
   const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-  if (cookies) headers["Set-Cookie"] = cookies;
-  return { statusCode, headers, body: JSON.stringify(payload) };
+  const response = { statusCode, headers, body: JSON.stringify(payload) };
+  if (!cookies) return response;
+  const list = (Array.isArray(cookies) ? cookies : [cookies]).filter(Boolean);
+  if (list.length === 1) headers["Set-Cookie"] = list[0];
+  else if (list.length > 1) response.multiValueHeaders = { "Set-Cookie": list };
+  return response;
 }
 
 function sameText(left, right) {
@@ -66,6 +70,30 @@ function sameText(left, right) {
 
 function passwordStamp(password) {
   return crypto.createHash("sha256").update(String(password)).digest("hex");
+}
+
+function splitStamp(stamp) {
+  if (typeof stamp !== "string") return null;
+  if (/^[a-f0-9]{64}$/.test(stamp)) return { role: "", hash: stamp };
+  const match = /^(admin|demo):([a-f0-9]{64})$/.exec(stamp);
+  if (!match) return null;
+  return { role: match[1], hash: match[2] };
+}
+
+// A prefixed stamp has to match that role's password. An older bare hash matches
+// whichever password it belongs to, and the administrator password wins if both match.
+function roleFromStamp(stamp, demoPassword, adminPassword) {
+  const parts = splitStamp(stamp);
+  if (!parts) return "";
+  const demoHash = demoPassword ? passwordStamp(demoPassword) : "";
+  const adminHash = adminPassword ? passwordStamp(adminPassword) : "";
+  const adminOk = Boolean(adminHash) && sameText(parts.hash, adminHash);
+  const demoOk = Boolean(demoHash) && sameText(parts.hash, demoHash);
+  if (parts.role === "admin") return adminOk ? "admin" : "";
+  if (parts.role === "demo") return demoOk ? "demo" : "";
+  if (adminOk) return "admin";
+  if (demoOk) return "demo";
+  return "";
 }
 
 function withTimeout(promise, ms) {
@@ -92,35 +120,84 @@ function blobStore(event, name) {
   }
 }
 
+const ADMIN_ONLY = "You must be an administrator to do those functions";
+
 /*
  * options.userEnv / passwordEnv: env var names holding the credentials
+ * options.adminUserEnv / adminPasswordEnv: optional second pair. A match is an administrator.
  * options.cookie / cookiePath: session cookie name and path
  * options.store: Blob store for sessions (keys are "session:<token>")
  * options.flag: Blob key for the Login Required switch, or "" when login is always required
+ * options.logout: allow this handler to end its own session
+ * options.relayCookie: { name, path } second cookie so a function outside cookiePath can read the session
  */
 function createLoginHandler(options) {
-  const { userEnv, passwordEnv, cookie, cookiePath, store: storeName, flag, label } = options;
+  const {
+    userEnv,
+    passwordEnv,
+    adminUserEnv,
+    adminPasswordEnv,
+    cookie,
+    cookiePath,
+    store: storeName,
+    flag,
+    label,
+    logout,
+    relayCookie
+  } = options;
 
-  function credentials() {
+  function pair(nameEnv, secretEnv) {
+    if (!nameEnv || !secretEnv) return { user: "", password: "" };
     return {
-      user: cleanSecret(process.env[userEnv]),
-      password: cleanSecret(process.env[passwordEnv])
+      user: cleanSecret(process.env[nameEnv]),
+      password: cleanSecret(process.env[secretEnv])
     };
   }
 
-  async function loggedIn(event) {
-    const { password } = credentials();
-    if (!password) return false;
+  function cookieHeader(name, value, path, clear) {
+    const stored = clear ? "" : encodeURIComponent(value);
+    const base = `${name}=${stored}; Path=${path}; HttpOnly; Secure; SameSite=Lax`;
+    return clear ? `${base}; Max-Age=0` : base;
+  }
+
+  function sessionCookies(token) {
+    const cookies = [cookieHeader(cookie, token, cookiePath, false)];
+    if (relayCookie) cookies.push(cookieHeader(relayCookie.name, token, relayCookie.path, false));
+    return cookies;
+  }
+
+  function clearCookies() {
+    const cookies = [cookieHeader(cookie, "", cookiePath, true)];
+    if (relayCookie) cookies.push(cookieHeader(relayCookie.name, "", relayCookie.path, true));
+    return cookies;
+  }
+
+  async function sessionState(event) {
     const presented = cookieValue(event, cookie);
-    if (!/^[a-f0-9]{64}$/.test(presented)) return false;
+    if (!/^[a-f0-9]{64}$/.test(presented)) return { loggedIn: false, admin: false };
     const store = blobStore(event, storeName);
-    if (!store) return false;
+    if (!store) return { loggedIn: false, admin: false };
+    let stamp = "";
     try {
-      const stamp = await store.get(`session:${presented}`);
-      return typeof stamp === "string" && stamp.length === 64 && sameText(stamp, passwordStamp(password));
+      const value = await store.get(`session:${presented}`);
+      stamp = typeof value === "string" ? value : "";
     } catch {
-      return false;
+      return { loggedIn: false, admin: false };
     }
+    const demo = pair(userEnv, passwordEnv);
+    if (!adminUserEnv) {
+      const ok = Boolean(demo.password) && stamp.length === 64 && sameText(stamp, passwordStamp(demo.password));
+      return { loggedIn: ok, admin: false };
+    }
+    const admin = pair(adminUserEnv, adminPasswordEnv);
+    const role = roleFromStamp(stamp, demo.password, admin.password);
+    return { loggedIn: role === "admin" || role === "demo", admin: role === "admin" };
+  }
+
+  function statusPayload(state, required) {
+    const payload = { loggedIn: state.loggedIn, required };
+    if (adminUserEnv) payload.admin = state.admin;
+    return payload;
   }
 
   async function loginRequired(event) {
@@ -136,26 +213,19 @@ function createLoginHandler(options) {
     }
   }
 
-  function sessionCookie(token) {
-    return `${cookie}=${encodeURIComponent(token)}; Path=${cookiePath}; HttpOnly; Secure; SameSite=Lax`;
-  }
-
-  function clearSessionCookie() {
-    return `${cookie}=; Path=${cookiePath}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
-  }
-
   return async (event) => {
     try {
       if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: { "Cache-Control": "no-store" } };
       if (event.httpMethod === "GET") {
-        return json(200, { loggedIn: await loggedIn(event), required: await loginRequired(event) });
+        const state = await sessionState(event);
+        return json(200, statusPayload(state, await loginRequired(event)));
       }
       if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
       const body = requestBody(event);
-      // Site admin only. demo_login is a different cookie and must stay signed in.
+      // Logging out of the site login must not clear a Cinemark session. Cinemark opts in.
       if (body.logout === true) {
-        if (cookie !== SITE_LOGIN.cookie) return json(400, { error: "Could not log out." });
+        if (cookie !== SITE_LOGIN.cookie && !logout) return json(400, { error: "Could not log out." });
         const presented = cookieValue(event, cookie);
         if (/^[a-f0-9]{64}$/.test(presented)) {
           const store = blobStore(event, storeName);
@@ -166,33 +236,47 @@ function createLoginHandler(options) {
             return json(503, { error: "Could not log out." });
           }
         }
-        return json(200, { ok: true, loggedIn: false, required: await loginRequired(event) }, clearSessionCookie());
+        const required = await loginRequired(event);
+        return json(200, { ok: true, ...statusPayload({ loggedIn: false, admin: false }, required) }, clearCookies());
       }
       if (Object.prototype.hasOwnProperty.call(body, "required")) {
         if (!flag) return json(400, { error: `${label} cannot be turned off.` });
-        if (!(await loggedIn(event))) return json(401, { error: `${label} required.` });
+        const state = await sessionState(event);
+        if (!state.loggedIn) return json(401, { error: `${label} required.` });
+        if (adminUserEnv && !state.admin) return json(403, { error: ADMIN_ONLY });
         const store = blobStore(event, storeName);
         if (!store) return json(503, { error: "Login switch is not available." });
         const required = Boolean(body.required);
         await store.set(flag, required ? "1" : "0");
-        return json(200, { ok: true, loggedIn: true, required });
+        return json(200, { ok: true, ...statusPayload({ loggedIn: true, admin: true }, required) });
       }
 
-      const { user, password } = credentials();
-      if (!user || !password) return json(503, { error: `${label} is not configured.` });
+      const demo = pair(userEnv, passwordEnv);
+      const admin = pair(adminUserEnv, adminPasswordEnv);
+      const demoReady = Boolean(demo.user && demo.password);
+      const adminReady = Boolean(admin.user && admin.password);
+      if (!demoReady && !adminReady) return json(503, { error: `${label} is not configured.` });
       const username = String(body.username || "");
       const submitted = String(body.password || "");
       if (username.length > 200 || submitted.length > 200) {
         return json(401, { error: "Incorrect username or password." });
       }
-      if (!sameText(username, user) || !sameText(submitted, password)) {
-        return json(401, { error: "Incorrect username or password." });
-      }
+      const adminMatch = adminReady && sameText(username, admin.user) && sameText(submitted, admin.password);
+      const demoMatch = demoReady && sameText(username, demo.user) && sameText(submitted, demo.password);
+      if (!adminMatch && !demoMatch) return json(401, { error: "Incorrect username or password." });
       const store = blobStore(event, storeName);
       if (!store) return json(503, { error: `${label} is not available.` });
+      const role = adminMatch ? "admin" : "demo";
+      const secret = role === "admin" ? admin.password : demo.password;
       const token = crypto.randomBytes(32).toString("hex");
-      await store.set(`session:${token}`, passwordStamp(password));
-      return json(200, { ok: true, loggedIn: true, required: await loginRequired(event) }, sessionCookie(token));
+      const stamp = adminUserEnv ? `${role}:${passwordStamp(secret)}` : passwordStamp(secret);
+      await store.set(`session:${token}`, stamp);
+      const required = await loginRequired(event);
+      return json(
+        200,
+        { ok: true, ...statusPayload({ loggedIn: true, admin: role === "admin" }, required) },
+        sessionCookies(token)
+      );
     } catch {
       return json(500, { error: `${label} failed.` });
     }
@@ -246,4 +330,35 @@ async function racAllowed(event) {
   return siteLoggedIn(event);
 }
 
-module.exports = { createLoginHandler, siteLoggedIn, SITE_LOGIN, RAC_LOGIN, racAllowed, blobStore, withTimeout };
+// "" means no Cinemark session cookie. "admin" and "demo" are the two Cinemark logins.
+// "deny" means a cookie was presented and the session could not be verified.
+async function cinemarkRole(event) {
+  const presented = cookieValue(event, "cinemark_session") || cookieValue(event, "demo_login");
+  if (!/^[a-f0-9]{64}$/.test(presented)) return "";
+  const store = blobStore(event, "demo-login");
+  if (!store) return "deny";
+  try {
+    const stamp = await withTimeout(store.get(`session:${presented}`), 3000);
+    if (typeof stamp !== "string" || !stamp) return "deny";
+    const role = roleFromStamp(
+      stamp,
+      cleanSecret(process.env.DEMO_LOGIN_PASSWORD),
+      cleanSecret(process.env.LOGIN_PASSWORD)
+    );
+    return role || "deny";
+  } catch {
+    return "deny";
+  }
+}
+
+module.exports = {
+  createLoginHandler,
+  siteLoggedIn,
+  cinemarkRole,
+  ADMIN_ONLY,
+  SITE_LOGIN,
+  RAC_LOGIN,
+  racAllowed,
+  blobStore,
+  withTimeout
+};

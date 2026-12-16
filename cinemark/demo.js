@@ -651,11 +651,13 @@ bindDemoButton("#demo-force-rcs", async () => {
 });
 
 bindDemoButton("#demo-clear-cb", async () => {
+  denyDemoAdmin();
   const cleared = await clearScheduledCallbacks();
   showToast(cleared ? "Callbacks cleared." : "No scheduled callback for this number.");
 });
 
 bindDemoButton("#demo-jds-blanks", async () => {
+  denyDemoAdmin();
   if (!wxccConnected) throw new Error("Turn Webex on and log in to insert JDS blanks");
   const phone = selectedPhone();
   if (!PHONE_PATTERN.test(phone)) throw new Error("Select a phone number.");
@@ -749,7 +751,15 @@ if (isPageRefresh()) clearDemoStorage();
 startEventVisitTimer();
 
 const DEMO_LOGIN_ENDPOINT = "/cinemark/demo-login";
+const ADMIN_ONLY = "You must be an administrator to do those functions";
+const DISCONNECT_HREF = "/.netlify/functions/wxcc-oauth?logout=1";
 let demoLoginRequired = true;
+let demoLoginSignedIn = false;
+let demoLoginAdmin = false;
+
+function denyDemoAdmin() {
+  if (demoLoginSignedIn && !demoLoginAdmin) throw new Error(ADMIN_ONLY);
+}
 
 function mountDemoLogin() {
   const dock = document.querySelector("#wxcc-auth-bar");
@@ -763,23 +773,40 @@ function mountDemoLogin() {
   }
   const row = document.createElement("div");
   row.className = "demo-login-row";
-  row.innerHTML = '<label class="demo-login-switch"><span>Login Required</span><input type="checkbox" id="demo-login-toggle" role="switch" checked disabled><span class="demo-login-track" aria-hidden="true"><span class="demo-login-knob"></span></span></label><button class="wxcc-link" type="button" id="demo-login-open" hidden>Demo Login</button>';
+  row.innerHTML = '<div class="demo-login-stack"><button class="wxcc-link" type="button" id="demo-login-logoff" hidden>Logoff</button><label class="demo-login-switch"><span>Login Required</span><input type="checkbox" id="demo-login-toggle" role="switch" checked disabled><span class="demo-login-track" aria-hidden="true"><span class="demo-login-knob"></span></span></label></div><button class="wxcc-link" type="button" id="demo-login-open" hidden>Demo Login</button>';
   authRow.before(row);
   row.querySelector("#demo-login-toggle").addEventListener("change", (event) => {
+    if (demoLoginSignedIn && !demoLoginAdmin) {
+      event.currentTarget.checked = demoLoginRequired;
+      showToast(ADMIN_ONLY, true);
+      return;
+    }
     setDemoLoginRequired(event.currentTarget.checked);
   });
   row.querySelector("#demo-login-open").addEventListener("click", openDemoLogin);
+  row.querySelector("#demo-login-logoff").addEventListener("click", logoffDemo);
+}
+
+function applyDisconnectLink() {
+  const ready = document.querySelector("#wxcc-auth-ready");
+  if (!ready) return;
+  if (demoLoginSignedIn && !demoLoginAdmin) ready.removeAttribute("href");
+  else if (!ready.getAttribute("href")) ready.setAttribute("href", DISCONNECT_HREF);
 }
 
 function applyDemoLogin(status) {
   demoLoginRequired = Boolean(status.required);
+  demoLoginSignedIn = Boolean(status.loggedIn);
+  demoLoginAdmin = demoLoginSignedIn && Boolean(status.admin);
   const toggle = document.querySelector("#demo-login-toggle");
   const open = document.querySelector("#demo-login-open");
-  if (!toggle || !open) return;
-  const signedIn = Boolean(status.loggedIn);
+  const logoff = document.querySelector("#demo-login-logoff");
+  if (!toggle || !open || !logoff) return;
   toggle.checked = demoLoginRequired;
-  toggle.disabled = !signedIn;
-  open.hidden = signedIn || demoLoginRequired;
+  toggle.disabled = !demoLoginSignedIn;
+  logoff.hidden = !demoLoginSignedIn;
+  open.hidden = demoLoginSignedIn || demoLoginRequired;
+  applyDisconnectLink();
 }
 
 async function refreshDemoLogin() {
@@ -789,6 +816,23 @@ async function refreshDemoLogin() {
     applyDemoLogin(status);
   } catch {
     applyDemoLogin({ loggedIn: false, required: true });
+  }
+}
+
+async function logoffDemo() {
+  const button = document.querySelector("#demo-login-logoff");
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch(DEMO_LOGIN_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ logout: true })
+    });
+    if (!response.ok) throw new Error("Could not log off.");
+    window.location.reload();
+  } catch (error) {
+    showToast(error && error.message ? error.message : "Could not log off.", true);
+    if (button) button.disabled = false;
   }
 }
 
@@ -804,7 +848,7 @@ async function setDemoLoginRequired(required) {
     });
     const status = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(status.error || "Could not change demo login.");
-    applyDemoLogin({ loggedIn: true, required: Boolean(status.required) });
+    applyDemoLogin({ loggedIn: true, admin: Boolean(status.admin), required: Boolean(status.required) });
   } catch (error) {
     showToast(error && error.message ? error.message : "Could not change demo login.", true);
     toggle.checked = demoLoginRequired;
@@ -840,6 +884,12 @@ function openDemoLogin() {
     window.location.reload();
   });
 }
+
+document.querySelector("#wxcc-auth-ready")?.addEventListener("click", (event) => {
+  if (!demoLoginSignedIn || demoLoginAdmin) return;
+  event.preventDefault();
+  showToast(ADMIN_ONLY, true);
+});
 
 mountDemoLogin();
 refreshDemoLogin();

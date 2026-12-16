@@ -795,9 +795,15 @@ body:has(.prepay) { min-height: auto; }
 }
 .demo-login-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: flex-end;
   gap: 8px;
+}
+.demo-login-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 .demo-login-switch {
   position: relative;

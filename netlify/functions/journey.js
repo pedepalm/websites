@@ -1,5 +1,6 @@
 /* Publishes login, product, callback, and Cinemark private-event events to Webex Contact Center Journey (JDS). */
 const { resolveAccessToken } = require("../lib/wxcc-session");
+const { cinemarkRole, ADMIN_ONLY } = require("../lib/login.js");
 
 const JOURNEY_URL = "https://api.wxcc-us1.cisco.com/publish/v1/api/event?workspaceId=6943034cbd0c8a694273e705";
 const EMPLOYEE_ID = /^\d{5}$/;
@@ -265,6 +266,8 @@ exports.handler = async (event) => {
       lname: String(payload.lname || "").trim()
     };
     if (action === "cinemark-jds-blanks") {
+      const role = await cinemarkRole(event);
+      if (role === "demo" || role === "deny") return json(403, { error: ADMIN_ONLY });
       const phone = cleanText(payload.phone, 20);
       if (!PHONE.test(phone)) return json(400, { error: "Select a phone number." });
       for (let sent = 0; sent < 5; sent += 1) {
