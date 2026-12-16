@@ -786,12 +786,17 @@
   const loginEndpoint = "/.netlify/functions/rac-login";
   const loginToggle = document.querySelector("#login-required");
   const loginOpen = document.querySelector("#login-open");
+  const loginLogout = document.querySelector("#login-logout");
   let loginRequired = true;
   let loggedIn = false;
 
   function applyLogin(state) {
     loginRequired = Boolean(state.required);
     loggedIn = Boolean(state.loggedIn);
+    if (loginLogout) {
+      loginLogout.hidden = !loggedIn;
+      if (loggedIn) loginLogout.disabled = false;
+    }
     if (!loginToggle || !loginOpen) return;
     loginToggle.checked = loginRequired;
     loginToggle.disabled = !loggedIn;
@@ -857,6 +862,25 @@
       load();
     });
     form.username.focus();
+  }
+
+  async function logout() {
+    if (!loginLogout || !loggedIn || loginLogout.disabled) return;
+    loginLogout.disabled = true;
+    try {
+      const response = await fetch(loginEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ logout: true })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not log out.");
+      await refreshLogin();
+      showStatus("Logged out.", "ok");
+    } catch (error) {
+      showStatus(error.message || "Could not log out.", "error");
+      if (loggedIn) loginLogout.disabled = false;
+    }
   }
 
   function backupLabel(backup) {
@@ -1094,6 +1118,7 @@
   onClick("#demo-update-backup", updateBackup);
   if (loginToggle) loginToggle.addEventListener("change", () => setLoginRequired(loginToggle.checked));
   if (loginOpen) loginOpen.addEventListener("click", openLogin);
+  if (loginLogout) loginLogout.addEventListener("click", logout);
   if (backupNote) showBackup();
   if (loginToggle && loginOpen) refreshLogin();
 })();

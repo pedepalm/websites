@@ -140,6 +140,10 @@ function createLoginHandler(options) {
     return `${cookie}=${encodeURIComponent(token)}; Path=${cookiePath}; HttpOnly; Secure; SameSite=Lax`;
   }
 
+  function clearSessionCookie() {
+    return `${cookie}=; Path=${cookiePath}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  }
+
   return async (event) => {
     try {
       if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: { "Cache-Control": "no-store" } };
@@ -149,6 +153,21 @@ function createLoginHandler(options) {
       if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
       const body = requestBody(event);
+      // Site admin only. demo_login is a different cookie and must stay signed in.
+      if (body.logout === true) {
+        if (cookie !== SITE_LOGIN.cookie) return json(400, { error: "Could not log out." });
+        const presented = cookieValue(event, cookie);
+        if (/^[a-f0-9]{64}$/.test(presented)) {
+          const store = blobStore(event, storeName);
+          if (!store) return json(503, { error: "Could not log out." });
+          try {
+            await store.delete(`session:${presented}`);
+          } catch {
+            return json(503, { error: "Could not log out." });
+          }
+        }
+        return json(200, { ok: true, loggedIn: false, required: await loginRequired(event) }, clearSessionCookie());
+      }
       if (Object.prototype.hasOwnProperty.call(body, "required")) {
         if (!flag) return json(400, { error: `${label} cannot be turned off.` });
         if (!(await loggedIn(event))) return json(401, { error: `${label} required.` });

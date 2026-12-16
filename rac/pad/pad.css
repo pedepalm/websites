@@ -82,7 +82,8 @@ h1 span {
   font-weight: 600;
 }
 
-.pad-controls #login-open {
+.pad-controls #login-open,
+.pad-controls #login-logout {
   padding: 6px 10px;
   border: 1px solid #ccc;
   border-radius: 8px;
@@ -93,7 +94,8 @@ h1 span {
   line-height: 1.2;
 }
 
-html.dark .pad-controls #login-open {
+html.dark .pad-controls #login-open,
+html.dark .pad-controls #login-logout {
   background: #111;
   color: #fff;
   border-color: #555;
