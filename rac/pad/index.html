@@ -45,7 +45,10 @@
     </div>
   </header>
   <main>
-    <p class="status" id="status" role="status"></p>
+    <div class="status" id="status" role="status" hidden>
+      <span id="status-text"></span>
+      <button type="button" class="status-close" id="status-close" aria-label="Close" hidden>×</button>
+    </div>
 
     <section class="box customer" aria-label="Customer">
       <h2>Customer Details</h2>

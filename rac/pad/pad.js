@@ -1,5 +1,7 @@
 (function () {
   const status = document.querySelector("#status");
+  const statusText = document.querySelector("#status-text");
+  const statusClose = document.querySelector("#status-close");
   const refreshEl = document.querySelector("#pad-refresh");
   const backupNote = document.querySelector("#demo-backup");
   const pollNote = document.querySelector("#poll-note");
@@ -78,12 +80,18 @@
 
   function showStatus(message, kind) {
     window.clearTimeout(statusTimer);
-    status.textContent = message || "";
+    const messageText = message || "";
+    statusText.textContent = messageText;
     status.classList.toggle("ok", kind === "ok");
     status.classList.toggle("busy", kind === "busy");
     status.classList.toggle("stopped", kind === "stopped");
+    const dismissible = Boolean(messageText) && kind !== "ok" && kind !== "busy";
+    statusClose.hidden = !dismissible;
+    status.hidden = !messageText;
     if (kind === "ok") statusTimer = window.setTimeout(() => showStatus(""), 2500);
   }
+
+  statusClose.addEventListener("click", () => showStatus(""));
 
   function agreementFromLocation() {
     const value = new URLSearchParams(window.location.search).get("agreement") || "";
@@ -596,7 +604,7 @@
       retries = 0;
       if (editors.size || body === lastBody) return;
       board = JSON.parse(body);
-      if (status.textContent && !status.classList.contains("ok") && !status.classList.contains("busy")) showStatus("");
+      if (statusText.textContent && !status.classList.contains("ok") && !status.classList.contains("busy")) showStatus("");
       render();
       lastBody = body;
     } catch {

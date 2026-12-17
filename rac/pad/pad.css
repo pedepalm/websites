@@ -436,13 +436,56 @@ tbody tr:nth-child(even) {
   bottom: 24px;
   left: 50%;
   z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   transform: translateX(-50%);
+  max-width: min(720px, calc(100vw - 32px));
   margin: 0;
-  padding: 8px 18px;
+  padding: 8px 8px 8px 18px;
   border-radius: 10px;
   background: rgba(155, 28, 28, 0.85);
   color: #fff;
   font-weight: 600;
+}
+
+.status[hidden] {
+  display: none;
+}
+
+.status-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.status-close:hover,
+.status-close:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.status-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.status.ok .status-close,
+.status.busy .status-close,
+.status-close[hidden] {
+  display: none;
 }
 
 .status.ok {
@@ -645,10 +688,6 @@ tbody tr:nth-child(even) {
   cursor: default;
 }
 
-.status:empty {
-  display: none;
-}
-
 .panel {
   position: fixed;
   top: 50%;
@@ -764,7 +803,7 @@ html.dark input,
 html.dark select,
 html.dark textarea,
 html.dark .pad-controls select,
-html.dark button:not(.demo-link):not(.icon):not(.photo-button):not(.call-button) {
+html.dark button:not(.demo-link):not(.icon):not(.photo-button):not(.call-button):not(.status-close) {
   background: #111;
   color: #fff;
   border-color: #555;
