@@ -281,6 +281,38 @@
 
     .pay-wallet:disabled { cursor: default; opacity: 0.72; }
 
+    .pay-wallet.selected { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+    .pay-confirm-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 23, 48, 0.45);
+    }
+
+    .pay-confirm-layer[hidden] { display: none; }
+
+    .pay-confirm {
+      max-width: min(100%, 520px);
+      min-height: 54px;
+      padding: 12px 28px;
+      border: 0;
+      border-radius: 999px;
+      background: #1d7a35;
+      color: #fff;
+      font: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
     .pay-wallet svg { width: 22px; height: 22px; flex: none; }
 
     .pay-card {
@@ -402,12 +434,12 @@
       <h2>Agreements</h2>
       <p class="missing">This payment link is missing an agreement.</p>
       <div class="pay-wallets" id="wallets" hidden>
-        <button class="pay-wallet pay-card" type="button">Pay with Credit/Debit card on file</button>
-        <button class="pay-wallet pay-apple" type="button">
+        <button class="pay-wallet pay-card" type="button" data-method="Credit/Debit">Pay with Credit/Debit card on file</button>
+        <button class="pay-wallet pay-apple" type="button" data-method="Apple Pay">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-.1 2.9-2.2c1.1-1.6 1.5-3.1 1.5-3.2-.1 0-2.8-1.1-2.8-4.2zM14.7 6.2c.6-.8 1.1-1.9.9-3-1 .1-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.5 2.9-1.4z"/></svg>
           Pay with Apple Pay
         </button>
-        <button class="pay-wallet pay-gpay" type="button">
+        <button class="pay-wallet pay-gpay" type="button" data-method="Google Pay">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/>
             <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/>
@@ -416,8 +448,8 @@
           </svg>
           Pay with Google Pay
         </button>
-        <button class="pay-wallet pay-paypal" type="button"><span class="paypal-label">Pay with Pay<span class="pal">Pal</span></span></button>
-        <button class="pay-wallet pay-venmo" type="button">Pay with Venmo</button>
+        <button class="pay-wallet pay-paypal" type="button" data-method="PayPal"><span class="paypal-label">Pay with Pay<span class="pal">Pal</span></span></button>
+        <button class="pay-wallet pay-venmo" type="button" data-method="Venmo">Pay with Venmo</button>
         <p class="pay-status" id="pay-status" hidden></p>
       </div>
     </section>
@@ -430,6 +462,10 @@
       <span>Sample payment page for demonstration purposes.</span>
     </div>
   </footer>
+
+  <div class="pay-confirm-layer" id="pay-confirm-layer" hidden>
+    <button class="pay-confirm" id="pay-confirm" type="button">Confirm payment</button>
+  </div>
 
   <script>
     const parts = window.location.search.replace(/^\?/, "").split("?").map((part) => {
@@ -452,14 +488,16 @@
             { agreement: rest[0], balance: rest[1], older: true },
             { agreement: rest[2], balance: rest[3], older: false }
           ],
-          chosen: rest[4]
+          chosen: rest[4],
+          transId: rest[5] || ""
         };
       }
       if (rest.length >= 3) {
         return {
           card,
           rows: [{ agreement: rest[0], balance: rest[1], older: false }],
-          chosen: rest[2]
+          chosen: rest[2],
+          transId: rest[3] || ""
         };
       }
       return null;
@@ -529,20 +567,38 @@
       details.append(heading, table, summary, wallets);
       wallets.hidden = false;
 
+      const layer = document.querySelector("#pay-confirm-layer");
+      const confirm = document.querySelector("#pay-confirm");
       wallets.addEventListener("click", (event) => {
-        const button = event.target.closest("button");
+        const button = event.target.closest(".pay-wallet");
         if (!button || wallets.dataset.busy === "1") return;
+        wallets.querySelectorAll(".pay-wallet").forEach((item) => {
+          const selected = item === button;
+          item.classList.toggle("selected", selected);
+          item.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+        confirm.textContent = "Confirm payment of " + money(chosen) + " with " + button.dataset.method;
+        layer.hidden = false;
+      });
+      layer.addEventListener("click", (event) => {
+        if (event.target === layer && wallets.dataset.busy !== "1") layer.hidden = true;
+      });
+      confirm.addEventListener("click", () => {
+        if (wallets.dataset.busy === "1") return;
         wallets.dataset.busy = "1";
-        wallets.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+        layer.hidden = true;
+        wallets.querySelectorAll(".pay-wallet").forEach((item) => { item.disabled = true; });
         status.hidden = true;
+        const payload = {
+          agreements: payment.rows.map((row) => row.agreement),
+          amount: chosen
+        };
+        if (payment.transId) payload.transId = payment.transId;
         fetch("/.netlify/functions/rac-pay", {
           method: "POST",
           cache: "no-store",
           headers: { Accept: "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify({
-            agreements: payment.rows.map((row) => row.agreement),
-            amount: chosen
-          })
+          body: JSON.stringify(payload)
         }).then((response) => response.json().then((data) => ({ ok: response.ok, data }))).then((result) => {
           const balances = result.ok && result.data && result.data.balances;
           if (!balances) throw new Error("payment");
@@ -569,7 +625,7 @@
           status.hidden = false;
         }).catch(() => {
           wallets.dataset.busy = "";
-          wallets.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+          wallets.querySelectorAll(".pay-wallet").forEach((item) => { item.disabled = false; });
           status.textContent = "The payment did not go through. Try again.";
           status.hidden = false;
         });
