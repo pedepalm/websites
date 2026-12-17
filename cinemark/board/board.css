@@ -145,6 +145,50 @@ body.board-page {
   background: #fff;
 }
 
+.refresh-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.poll-clock {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.poll-stopped {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 14px 20px;
+  background: rgba(232, 89, 12, 0.85);
+  color: #fff;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.poll-stopped[hidden] {
+  display: none;
+}
+
+body.board-page.poll-is-stopped {
+  padding-bottom: 64px;
+}
+
 .board-status {
   min-height: 1.2em;
   margin: 0 0 10px;

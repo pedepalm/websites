@@ -15,10 +15,14 @@
   var orderBalanceLine = document.getElementById("order-balance-line");
   var orderBalanceRow = document.getElementById("order-balance-row");
   var orderBalance = document.getElementById("order-balance");
+  var pollClock = document.getElementById("poll-clock");
+  var pollStopped = document.getElementById("poll-stopped");
   var lastBody = "";
   var timer = 0;
+  var countdownTimer = 0;
+  var countdownEnds = 0;
   var phoneStorage = "cinemark-board-phone";
-  var refreshStorage = "cinemark-board-refresh";
+  var countdownMs = 3 * 60 * 60 * 1000;
 
   function text(value) {
     return String(value == null ? "" : value).replace(/[\u0000-\u001F]/g, "").trim();
@@ -43,10 +47,60 @@
     return seconds * 1000;
   }
 
+  function pad(value) {
+    return (value < 10 ? "0" : "") + value;
+  }
+
+  function clockText(ms) {
+    var total = Math.ceil(ms / 1000);
+    var hours = Math.floor(total / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var seconds = total % 60;
+    return "Polling " + hours + ":" + pad(minutes) + ":" + pad(seconds);
+  }
+
+  function showStopped() {
+    pollClock.textContent = "not polling";
+    pollStopped.hidden = false;
+    document.body.classList.add("poll-is-stopped");
+  }
+
+  function stopPolling() {
+    window.clearInterval(timer);
+    window.clearInterval(countdownTimer);
+    timer = 0;
+    countdownTimer = 0;
+    countdownEnds = 0;
+    refreshEl.value = "0";
+    showStopped();
+  }
+
+  function tickCountdown() {
+    var left = countdownEnds - Date.now();
+    if (left <= 0) {
+      stopPolling();
+      return;
+    }
+    pollClock.textContent = clockText(left);
+  }
+
+  function startCountdown() {
+    window.clearInterval(countdownTimer);
+    countdownEnds = Date.now() + countdownMs;
+    pollStopped.hidden = true;
+    document.body.classList.remove("poll-is-stopped");
+    tickCountdown();
+    countdownTimer = window.setInterval(tickCountdown, 250);
+  }
+
   function restart() {
     window.clearInterval(timer);
     timer = 0;
-    if (refreshEl.value === "0") return;
+    if (refreshEl.value === "0") {
+      stopPolling();
+      return;
+    }
+    startCountdown();
     timer = window.setInterval(load, intervalMs());
   }
 
@@ -179,14 +233,18 @@
     remember(phoneEl, phoneStorage);
     lastBody = "";
     load();
-    restart();
+    window.clearInterval(timer);
+    timer = 0;
+    if (refreshEl.value !== "0") timer = window.setInterval(load, intervalMs());
   });
-  refreshEl.addEventListener("change", function () {
-    remember(refreshEl, refreshStorage);
-    restart();
-  });
+  refreshEl.addEventListener("change", restart);
+  try {
+    window.localStorage.removeItem("cinemark-board-refresh");
+  } catch (error) {
+    // The countdown is not kept across a refresh.
+  }
   restore(phoneEl, phoneStorage);
-  restore(refreshEl, refreshStorage);
+  refreshEl.value = "0";
+  showStopped();
   load();
-  restart();
 })();

@@ -51,15 +51,18 @@
           <option value="+14695695093">+14695695093</option>
         </select>
       </label>
-      <label>Refresh
-        <select id="board-refresh" aria-label="Refresh">
-          <option value="0">stop polling</option>
-          <option value="1">1 second</option>
-          <option value="2">2 seconds</option>
-          <option value="3" selected>3 seconds</option>
-          <option value="4">4 seconds</option>
-          <option value="5">5 seconds</option>
-        </select>
+      <label class="refresh-field">Refresh
+        <span class="refresh-row">
+          <select id="board-refresh" aria-label="Refresh">
+            <option value="0" selected>stop polling</option>
+            <option value="1">1 second</option>
+            <option value="2">2 seconds</option>
+            <option value="3">3 seconds</option>
+            <option value="4">4 seconds</option>
+            <option value="5">5 seconds</option>
+          </select>
+          <span class="poll-clock" id="poll-clock">not polling</span>
+        </span>
       </label>
     </div>
     <p class="board-status" id="board-status" role="status"></p>
@@ -126,6 +129,7 @@
       </div>
     </section>
   </main>
+  <p class="poll-stopped" id="poll-stopped">Polling is stopped. Refreshing your browser executes a single poll</p>
   <script src="board.js"></script>
 </body>
 </html>
