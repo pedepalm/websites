@@ -2,6 +2,10 @@
   const status = document.querySelector("#status");
   const refreshEl = document.querySelector("#pad-refresh");
   const backupNote = document.querySelector("#demo-backup");
+  const pollNote = document.querySelector("#poll-note");
+  const POLL_LIMIT = 3 * 60 * 60 * 1000;
+  let pollDeadline = 0;
+  let pollClock = 0;
   const agreementNumber = document.querySelector("#agreement-number");
   const storeId = document.querySelector("#store-id");
   const customerFields = document.querySelector("#customer-fields");
@@ -77,6 +81,7 @@
     status.textContent = message || "";
     status.classList.toggle("ok", kind === "ok");
     status.classList.toggle("busy", kind === "busy");
+    status.classList.toggle("stopped", kind === "stopped");
     if (kind === "ok") statusTimer = window.setTimeout(() => showStatus(""), 2500);
   }
 
@@ -514,7 +519,7 @@
       }
       const data = await response.json().catch(() => null);
       if (!response.ok || !data || !Array.isArray(data.agreements)) {
-        showStatus("Could not load the agreements. Refresh the page to try again.", "error");
+        showStatus("Polling stopped. Refreshing your browser executes a single poll.", "stopped");
         return;
       }
       const first = document.createElement("option");
@@ -528,7 +533,7 @@
       }));
       listLoaded = true;
     } catch {
-      showStatus("Could not load the agreements. Refresh the page to try again.", "error");
+      showStatus("Polling stopped. Refreshing your browser executes a single poll.", "stopped");
     } finally {
       listLoading = false;
     }
@@ -775,12 +780,51 @@
     };
   }
 
+  function pollingLabel(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+    const seconds = String(total % 60).padStart(2, "0");
+    return "Polling " + hours + ":" + minutes + ":" + seconds;
+  }
+
+  function showPollNote() {
+    if (!pollNote) return;
+    const seconds = Number(refreshEl.value);
+    pollNote.textContent = seconds >= 1 && seconds <= 5 ? pollingLabel(pollDeadline - Date.now()) : "not polling";
+  }
+
+  function clearPollClock() {
+    window.clearInterval(pollClock);
+    pollClock = 0;
+  }
+
+  function armPollClock() {
+    clearPollClock();
+    pollDeadline = Date.now() + POLL_LIMIT;
+    showPollNote();
+    pollClock = window.setInterval(() => {
+      if (pollDeadline - Date.now() > 0) {
+        showPollNote();
+        return;
+      }
+      refreshEl.value = "0";
+      restart();
+    }, 1000);
+  }
+
   function restart() {
     window.clearInterval(timer);
     timer = 0;
     const seconds = Number(refreshEl.value);
-    if (!(seconds >= 1 && seconds <= 5)) return;
+    if (!(seconds >= 1 && seconds <= 5)) {
+      clearPollClock();
+      pollDeadline = 0;
+      showPollNote();
+      return;
+    }
     timer = window.setInterval(load, seconds * 1000);
+    armPollClock();
   }
 
   const loginEndpoint = "/.netlify/functions/rac-login";
