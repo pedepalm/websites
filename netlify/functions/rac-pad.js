@@ -47,6 +47,7 @@ const CUSTOMER_ALIASES = {
 
 const LINE_ALIASES = {
   agreement: ["agreementnumber", "agreement", "agreementno", "agreement id"],
+  agreementStart: ["agreementstartdate", "agreement start date"],
   store: ["storeid", "store", "storedid"],
   phone: ["phone", "phonenumber", "mobile"],
   customer: ["customer", "customerid"],
@@ -420,8 +421,12 @@ function boardPayload(agreement, customers, customerKeys, lines, lineKeys, inven
     const number = plain(field(row.fields, lineKeys.agreement), 40);
     if (sameCustomer && number && !sameText(number, agreement)) agreementNumbers.add(number);
   });
+  const agreementStartDate = matches
+    .map((row) => plain(field(row.fields, lineKeys.agreementStart), 40))
+    .find(Boolean) || "";
   return {
     agreement,
+    agreementStartDate,
     store,
     customerId: customer ? customer.id : "",
     customer: {

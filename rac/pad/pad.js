@@ -11,6 +11,7 @@
   const agreementNumber = document.querySelector("#agreement-number");
   const storeId = document.querySelector("#store-id");
   const customerFields = document.querySelector("#customer-fields");
+  const agreementStart = document.querySelector("#agreement-start");
   const rangeLow = document.querySelector("#range-low");
   const rangeHigh = document.querySelector("#range-high");
   const models = document.querySelector("#models");
@@ -320,6 +321,7 @@
 
   function renderCustomer() {
     const customer = board.customer || (board.customer = {});
+    agreementStart.textContent = board.agreementStartDate || "—";
     rangeLow.textContent = money(customer.rangeLow);
     rangeHigh.textContent = money(customer.rangeHigh);
     pastDueAggregate.textContent = money(customer.pastDueAggregate);
@@ -499,6 +501,7 @@
       wrap.append(caption, row);
       customerFields.append(wrap);
     });
+    agreementStart.textContent = "—";
     rangeLow.textContent = "—";
     rangeHigh.textContent = "—";
     models.textContent = "—";
