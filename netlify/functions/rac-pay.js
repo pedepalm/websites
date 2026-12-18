@@ -12,6 +12,8 @@ const MAX_PAYMENT = 100000;
 const EVENT_URL = "https://api.us.webexconnect.io/resources/v1/events/externalevent/";
 const EVENT_ID = "25546";
 const TRANS_ID = /^[\w.~:/+-]{1,100}$/;
+const LOG_URL = "https://pedepalm.netlify.app/webhook/racpaylog";
+const LOG_TIMEOUT_MS = 1500;
 
 const ALIASES = {
   agreement1: ["agreementnumber1", "agreement1"],
@@ -97,29 +99,56 @@ function cleanTransId(value) {
   return TRANS_ID.test(text) ? text : "";
 }
 
+function cleanPageUrl(value) {
+  const text = String(value || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 500);
+  try {
+    const url = new URL(text);
+    if (url.protocol === "https:" && url.hostname === "pedepalm.netlify.app" && url.pathname === "/rac/racpay.html") {
+      return url.toString();
+    }
+  } catch {}
+  return "";
+}
+
+function clip(value) {
+  return String(value || "").replace(/[\u0000-\u001F]/g, "").slice(0, 500);
+}
+
 async function notifyConnect(transId) {
   const key = serviceKey();
   const url = eventUrl();
+  const sent = { events: [{ evtid: EVENT_ID, correlationid: transId, parameters: { transId } }] };
   if (!key || !url) {
     if (!key) console.error("rac-pay connect missing service key");
-    return false;
+    return { ok: false, url: url || EVENT_URL, sent, status: 0, body: "", skipped: key ? "event url rejected" : "missing service key" };
   }
   try {
     const response = await fetch(url, {
       method: "POST",
       redirect: "error",
       headers: { Accept: "application/json", "Content-Type": "application/json", key },
-      body: JSON.stringify({
-        events: [{ evtid: EVENT_ID, correlationid: transId, parameters: { transId } }]
-      }),
+      body: JSON.stringify(sent),
       signal: AbortSignal.timeout(WRITE_TIMEOUT_MS)
     });
+    const body = clip(await response.text().catch(() => ""));
     if (!response.ok) console.error("rac-pay connect", response.status);
-    return response.ok;
+    return { ok: response.ok, url, sent, status: response.status, body, skipped: "" };
   } catch (error) {
     console.error("rac-pay connect", (error && error.message) || "");
-    return false;
+    return { ok: false, url, sent, status: 0, body: clip(error && error.message), skipped: "" };
   }
+}
+
+async function report(payload) {
+  try {
+    await fetch(LOG_URL, {
+      method: "POST",
+      redirect: "error",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(LOG_TIMEOUT_MS)
+    });
+  } catch {}
 }
 
 function readBody(event) {
@@ -127,7 +156,7 @@ function readBody(event) {
   const text = event.isBase64Encoded
     ? Buffer.from(event.body, "base64").toString("utf8")
     : String(event.body);
-  if (text.length > 2000) return null;
+  if (text.length > 4000) return null;
   try {
     const data = JSON.parse(text || "{}");
     return data && typeof data === "object" && !Array.isArray(data) ? data : null;
@@ -153,7 +182,7 @@ async function airtable(token, url, options = {}, attempt = 0) {
   } catch (error) {
     if (method === "GET" && attempt < 1) return airtable(token, url, options, attempt + 1);
     console.error("rac-pay airtable", method, (error && error.message) || "");
-    return { ok: false, data: null };
+    return { ok: false, status: 0, data: null };
   }
   if (method === "GET" && response.status >= 500 && attempt < 1) return airtable(token, url, options, attempt + 1);
   const text = await response.text().catch(() => "");
@@ -164,7 +193,7 @@ async function airtable(token, url, options = {}, attempt = 0) {
     data = null;
   }
   if (!response.ok) console.error("rac-pay airtable", method, response.status);
-  return { ok: response.ok, data };
+  return { ok: response.ok, status: response.status, data };
 }
 
 async function listCustomers(token, base, table) {
@@ -278,11 +307,20 @@ exports.handler = async (event) => {
 
     const payment = paymentFields(slots, amount);
     const url = `https://api.airtable.com/v0/${encodeURIComponent(config.base)}/${encodeURIComponent(config.tables.customers)}/${row.id}`;
+    const pageUrl = cleanPageUrl(body.pageUrl);
     const saved = await airtable(config.token, url, { method: "PATCH", body: { fields: payment.fields } });
-    if (!saved.ok) return json(502, { error: "Could not save the payment." });
     const transId = cleanTransId(body.transId);
-    const notified = transId ? await notifyConnect(transId) : false;
-    return json(200, { balances: payment.balances, dates: payment.dates, notified });
+    const connect = saved.ok && transId
+      ? await notifyConnect(transId)
+      : { ok: false, url: eventUrl() || EVENT_URL, sent: null, status: 0, body: "", skipped: saved.ok ? "no transId" : "payment was not saved" };
+    await report({
+      pageUrl,
+      airtable: { url, sent: payment.fields, ok: saved.ok, status: saved.status || 0 },
+      connect,
+      notified: Boolean(connect.ok)
+    });
+    if (!saved.ok) return json(502, { error: "Could not save the payment." });
+    return json(200, { balances: payment.balances, dates: payment.dates, notified: Boolean(connect.ok) });
   } catch (error) {
     console.error("rac-pay", (error && error.message) || "failed");
     return json(502, { error: "Could not load the payment." });

@@ -594,6 +594,7 @@
           amount: chosen
         };
         if (payment.transId) payload.transId = payment.transId;
+        payload.pageUrl = window.location.href;
         fetch("/.netlify/functions/rac-pay", {
           method: "POST",
           cache: "no-store",
