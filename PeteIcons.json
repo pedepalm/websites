@@ -7,6 +7,22 @@
       "name": "gift-bold",
       "color": "red"
     },
+    "Wait": {
+      "name": "waiting-room-bold",
+      "color": "blue"
+    },
+    "Late": {
+      "name": "scheduler-not-working-hours-bold",
+      "color": "blue"
+    },
+    "Ask": {
+      "name": "ask-for-help-bold",
+      "color": "blue"
+    },
+    "PDF": {
+      "name": "file-pdf-bold",
+      "color": "blue"
+    },
     "Secured": {
       "name": "end-to-end-encryption-bold",
       "color": "green"
