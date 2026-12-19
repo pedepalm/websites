@@ -468,6 +468,11 @@
       font-weight: 800;
     }
 
+    .sign-status.error {
+      background: #fdecef;
+      color: #9d1830;
+    }
+
     @media (max-width: 700px) {
       .facts,
       .sign-fields {
@@ -707,6 +712,7 @@
         first: field("fname", "Pete"),
         last: field("lname", "DePalma")
       };
+      var transId = String(params.get("transId") || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 100);
       document.querySelector("#fact-agreement").textContent = facts.agreement;
       document.querySelector("#fact-current").textContent = facts.current;
       document.querySelector("#fact-new").textContent = facts.next;
@@ -748,6 +754,7 @@
       var ink = document.querySelector("#sign-ink");
       var button = document.querySelector("#agree-button");
       var status = document.querySelector("#sign-status");
+      var finished = false;
       function refresh() {
         var ready = agree.checked;
         first.disabled = !ready;
@@ -759,7 +766,7 @@
       first.addEventListener("input", refresh);
       last.addEventListener("input", refresh);
       function writeName(input, value) {
-        if (!status.hidden) return;
+        if (finished) return;
         input.value = value;
         refresh();
       }
@@ -778,12 +785,34 @@
         writeName(last, facts.last);
       });
       button.addEventListener("click", function () {
-        if (button.hidden || !agree.checked) return;
-        agree.disabled = true;
-        first.disabled = true;
-        last.disabled = true;
-        button.hidden = true;
-        status.hidden = false;
+        if (finished || button.hidden || !agree.checked || button.disabled) return;
+        button.disabled = true;
+        status.hidden = true;
+        status.classList.remove("error");
+        fetch("/.netlify/functions/rac-sign", {
+          method: "POST",
+          cache: "no-store",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify({ transId: transId, pageUrl: window.location.href })
+        }).then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, data: data };
+          });
+        }).then(function (result) {
+          if (!result.ok || !result.data || result.data.notified !== true) throw new Error("event");
+          finished = true;
+          agree.disabled = true;
+          first.disabled = true;
+          last.disabled = true;
+          button.hidden = true;
+          status.textContent = "Agreement received.";
+          status.hidden = false;
+        }).catch(function () {
+          button.disabled = false;
+          status.textContent = "The agreement did not go through. Try again.";
+          status.classList.add("error");
+          status.hidden = false;
+        });
       });
     })();
   </script>
