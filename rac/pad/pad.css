@@ -67,6 +67,26 @@ h1 span {
   gap: 6px;
 }
 
+.agreement-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+#pad-home {
+  padding: 8px 18px;
+  border: 1px solid #c8c8c8;
+  border-radius: 999px;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .pad-controls {
   display: flex;
   flex-wrap: wrap;
@@ -685,6 +705,28 @@ tbody tr:nth-child(even) {
 
 .demo-link:disabled {
   opacity: 0.6;
+  cursor: default;
+}
+
+.demo-phone-dock {
+  right: auto;
+  left: 10px;
+  width: 168px;
+}
+
+.demo-phone-dock .demo-link {
+  white-space: normal;
+  line-height: 1.25;
+  padding: 8px 10px;
+}
+
+.demo-link.is-active,
+.demo-link.is-active:disabled,
+.demo-link.is-active:hover {
+  background: #fff;
+  color: #111;
+  border-color: #fff;
+  opacity: 1;
   cursor: default;
 }
 

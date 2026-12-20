@@ -1167,13 +1167,72 @@
   });
   window.addEventListener("popstate", showAgreement);
   refreshEl.addEventListener("change", restart);
+  function applyDemoPhoneMode(mode) {
+    document.querySelectorAll("[data-demo-phone]").forEach((button) => {
+      const active = mode !== "" && button.dataset.demoPhone === mode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+      button.disabled = active;
+    });
+  }
+
+  async function showDemoPhones() {
+    try {
+      const response = await fetch("/.netlify/functions/rac-pad?demoPhones=1&t=" + Date.now(), {
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data) return;
+      applyDemoPhoneMode(data.mode || "");
+    } catch {}
+  }
+
+  async function setDemoPhones(button) {
+    const mode = button.dataset.demoPhone;
+    if (!mode || button.disabled || button.classList.contains("is-active")) return;
+    const buttons = [...document.querySelectorAll("[data-demo-phone]")];
+    const previous = buttons.find((item) => item.classList.contains("is-active"));
+    buttons.forEach((item) => { item.disabled = true; });
+    showStatus("Moving the demo phone…", "busy");
+    try {
+      const response = await fetch("/.netlify/functions/rac-pad", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "demoPhones", mode })
+      });
+      const data = await response.json().catch(() => null);
+      if (data && data.admin === false) {
+        showStatus("You have to be an admin to do that.", "error");
+        applyDemoPhoneMode(previous ? previous.dataset.demoPhone : "");
+        return;
+      }
+      if (!response.ok || !data || data.ok !== true) {
+        showStatus(response.status === 401 ? "Your login expired. Log in again, then try again." : (data && data.error) || "Could not move the demo phone.", "error");
+        applyDemoPhoneMode(previous ? previous.dataset.demoPhone : "");
+        return;
+      }
+      applyDemoPhoneMode(data.mode || mode);
+      showStatus(data.mode === "pastDue" ? "Demo Past Due is active." : "Demo Pay Ext or Delivery is active.", "ok");
+      await reloadAfterDemo();
+    } catch {
+      showStatus("Could not move the demo phone. Check the connection and try again.", "error");
+      applyDemoPhoneMode(previous ? previous.dataset.demoPhone : "");
+    }
+  }
+
+  onClick("#pad-home", () => { window.location.assign("/rac/pad/"); });
   onClick("#demo-full-restore", fullRestore);
   onClick("#demo-ready", demoReady);
   onClick("#demo-save-backup", saveBackup);
   onClick("#demo-update-backup", updateBackup);
+  document.querySelectorAll("[data-demo-phone]").forEach((button) => {
+    button.addEventListener("click", () => setDemoPhones(button));
+  });
   if (loginToggle) loginToggle.addEventListener("change", () => setLoginRequired(loginToggle.checked));
   if (loginOpen) loginOpen.addEventListener("click", openLogin);
   if (loginLogout) loginLogout.addEventListener("click", logout);
   if (backupNote) showBackup();
+  showDemoPhones();
   if (loginToggle && loginOpen) refreshLogin();
 })();

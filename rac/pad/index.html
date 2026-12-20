@@ -13,16 +13,19 @@
 <body>
   <header>
     <div class="header-left">
-      <p class="agreement-title" id="agreement-title">
-        <span class="agreement-number">Agreement <span id="agreement-number">—</span></span>
-        <span class="store">for store <span id="store-id">—</span></span>
-      </p>
-      <p class="agreement-title agreement-choose" id="agreement-choose" hidden>
-        <label class="agreement-number" for="agreement-picker">Agreement</label>
-        <select id="agreement-picker">
-          <option value="">Choose an agreement</option>
-        </select>
-      </p>
+      <div class="agreement-row">
+        <p class="agreement-title" id="agreement-title">
+          <span class="agreement-number">Agreement <span id="agreement-number">—</span></span>
+          <span class="store">for store <span id="store-id">—</span></span>
+        </p>
+        <p class="agreement-title agreement-choose" id="agreement-choose" hidden>
+          <label class="agreement-number" for="agreement-picker">Agreement</label>
+          <select id="agreement-picker">
+            <option value="">Choose an agreement</option>
+          </select>
+        </p>
+        <button type="button" id="pad-home">Home</button>
+      </div>
       <div class="pad-controls">
         <label>Refresh
           <select id="pad-refresh" aria-label="Refresh">
@@ -145,6 +148,12 @@
       </table>
     </section>
   </main>
+  <div class="demo-dock demo-phone-dock" aria-label="Demo phone">
+    <div class="demo-tools">
+      <button class="demo-link" type="button" data-demo-phone="extension" aria-pressed="false">Demo Pay Ext or Delivery</button>
+      <button class="demo-link" type="button" data-demo-phone="pastDue" aria-pressed="false">Demo Past Due</button>
+    </div>
+  </div>
   <div class="demo-dock" aria-label="Demo controls">
     <div class="demo-login-row">
       <label class="demo-login-switch"><span>Login Required</span><input type="checkbox" id="login-required" role="switch" checked disabled><span class="demo-login-track" aria-hidden="true"><span class="demo-login-knob"></span></span></label>

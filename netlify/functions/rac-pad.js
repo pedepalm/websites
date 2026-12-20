@@ -17,6 +17,10 @@ const REMOVED_FIELDS = { agreements: ["pastDue", "pastDueBalance"] };
 // Airtable omits empty fields, so a column that is blank everywhere would otherwise be missing from the backup.
 const KNOWN_FIELDS = { customer: ["optIn", "abcUserId"] };
 const DEMO_TIME_ZONE = "America/Chicago";
+const DEMO_PHONE_MODES = {
+  extension: { "11111": "+19723428062", "22222": "+19725551212" },
+  pastDue: { "11111": "+19725551212", "22222": "+19723428062" }
+};
 const DAY = 86400000;
 
 const AGREEMENT = /^[A-Za-z0-9-]{1,40}$/;
@@ -235,6 +239,50 @@ function mapKeys(records, aliases) {
 
 function sameText(left, right) {
   return norm(left) === norm(right) && norm(left) !== "";
+}
+
+function phoneDigits(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+
+function customerById(records, keys, customerId) {
+  return records.find((row) => sameText(plain(field(row.fields, keys.customerId), 40), customerId)) || null;
+}
+
+function demoPhoneMode(records, keys) {
+  if (!keys.customerId || !keys.phone) return "";
+  const phones = {};
+  for (const customerId of ["11111", "22222"]) {
+    const row = customerById(records, keys, customerId);
+    if (!row) return "";
+    phones[customerId] = phoneDigits(plain(field(row.fields, keys.phone), 40));
+  }
+  const match = Object.entries(DEMO_PHONE_MODES).find(([, assignment]) => (
+    Object.entries(assignment).every(([customerId, phone]) => phones[customerId] === phoneDigits(phone))
+  ));
+  return match ? match[0] : "";
+}
+
+async function applyDemoPhones(config, mode) {
+  const assignment = DEMO_PHONE_MODES[mode];
+  if (!assignment) return { ok: false, status: 400, error: "Choose a demo." };
+  const customers = await listAll(config.token, config.base, config.tables.customers);
+  if (!customers.ok) return { ok: false, status: 502, error: "Could not load the customers." };
+  const keys = mapKeys(customers.records, CUSTOMER_ALIASES);
+  if (!keys.customerId || !keys.phone) return { ok: false, status: 502, error: "Could not find the phone field." };
+  const rows = {};
+  for (const customerId of Object.keys(assignment)) {
+    const row = customerById(customers.records, keys, customerId);
+    if (!row || !RECORD.test(row.id)) return { ok: false, status: 404, error: "Customer " + customerId + " was not found." };
+    rows[customerId] = row;
+  }
+  for (const [customerId, phone] of Object.entries(assignment)) {
+    const current = plain(field(rows[customerId].fields, keys.phone), 40);
+    if (phoneDigits(current) === phoneDigits(phone)) continue;
+    const written = await patchRecord(config.token, config.base, config.tables.customers, rows[customerId].id, { [keys.phone]: phone });
+    if (!written.ok) return { ok: false, status: 502, error: "Could not move the demo phone." };
+  }
+  return { ok: true, mode };
 }
 
 function delivered(status) {
@@ -700,6 +748,12 @@ exports.handler = async (event) => {
     if (event.httpMethod === "GET" && query.backup === "info") {
       return json(200, { ok: true, ...backupInfo(await activeBackup(event, config)) });
     }
+    if (event.httpMethod === "GET" && query.demoPhones === "1") {
+      const customers = await listAll(config.token, config.base, config.tables.customers);
+      if (!customers.ok) return json(502, { error: "Could not load the customers." });
+      const keys = mapKeys(customers.records, CUSTOMER_ALIASES);
+      return json(200, { ok: true, mode: demoPhoneMode(customers.records, keys) });
+    }
     if (event.httpMethod === "GET" && query.list === "agreements") {
       const listed = await listAgreements(config);
       if (!listed.ok) return json(502, { error: "Could not load the agreements." });
@@ -731,6 +785,13 @@ exports.handler = async (event) => {
       const ready = await restoreBackup(config, snapshot, transform);
       if (!ready.ok) return json(502, { error: "Could not get the demo ready." });
       return json(200, { ok: true, backup: backupInfo(snapshot), days, report: ready.report });
+    }
+    if (body.action === "demoPhones") {
+      if (!(await siteLoggedIn(event))) return json(403, { admin: false, error: "You have to be an admin to do that." });
+      const mode = body.mode === "extension" || body.mode === "pastDue" ? body.mode : "";
+      const moved = await applyDemoPhones(config, mode);
+      if (!moved.ok) return json(moved.status || 502, { error: moved.error || "Could not move the demo phone." });
+      return json(200, { ok: true, mode: moved.mode });
     }
     if (body.action === "saveBackup" || body.action === "updateBackup") {
       // Only a site_login session stamped with LOGIN_PASSWORD may write the backup.
