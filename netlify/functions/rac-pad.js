@@ -74,6 +74,7 @@ const LINE_ALIASES = {
 const INVENTORY_ALIASES = {
   pid: ["pid", "productid", "product"],
   model: ["modelnumber", "model", "modelno"],
+  short: ["productdescriptionshort"],
   store: ["storeid", "store", "storedid"],
   qty: ["qty", "quantity", "count", "onhand", "inventory"],
   rentToOwn: ["basertocost", "rtocost", "renttoown"],
@@ -390,6 +391,7 @@ function lineView(row, keys, inventory, inventoryKeys, store) {
   const found = inventoryRow(inventory, inventoryKeys, pid, store);
   const model = plain(field(row.fields, keys.model), 40)
     || (found.any ? plain(field(found.any.fields, inventoryKeys.model), 40) : "");
+  const shortDescription = found.any ? plain(field(found.any.fields, inventoryKeys.short), 80) : "";
   let count = 0;
   if (found.stocked) {
     const qty = numberOf(field(found.stocked.fields, inventoryKeys.qty));
@@ -403,6 +405,7 @@ function lineView(row, keys, inventory, inventoryKeys, store) {
     recordId: row.id,
     pid,
     model,
+    short: shortDescription,
     deliveryStatus: status,
     deliveryDate: plain(field(row.fields, keys.deliveryDate), 40),
     deliveryTime: delivered(status) ? "" : plain(field(row.fields, keys.deliveryTime), 40),

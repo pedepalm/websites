@@ -40,7 +40,7 @@
     edit: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     save: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>'
   };
-  const agreementColumns = ["pid", "model", "inventory", "deliveryStatus", "deliveryDate", "deliveryTime"];
+  const agreementColumns = ["pid", "model", "short", "inventory", "deliveryStatus", "deliveryDate", "deliveryTime"];
   const financialColumns = ["pid", "model", "totalCost", "balance", "rate", "term", "schedule", "nextAmount", "nextDate", "extended"];
   const editors = new Set();
   let shownValues = new Map();
@@ -410,9 +410,9 @@
       if (line.model) photoCell.append(productImage(line.model));
       agreementRow.append(photoCell);
       const lineKey = line.recordId || line.pid;
-      [line.pid, line.model, String(line.inventory), line.deliveryStatus, line.deliveryDate, line.deliveryTime].forEach((value, index) => {
+      [line.pid, line.model, line.short, String(line.inventory), line.deliveryStatus, line.deliveryDate, line.deliveryTime].forEach((value, index) => {
         const cell = document.createElement("td");
-        cell.textContent = index === 5 && !value ? "" : text(value);
+        cell.textContent = agreementColumns[index] === "deliveryTime" && !value ? "" : text(value);
         cell.dataset.flashKey = "agreement:" + lineKey + ":" + agreementColumns[index];
         agreementRow.append(cell);
       });
