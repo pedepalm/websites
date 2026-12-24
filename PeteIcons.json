@@ -35,6 +35,10 @@
       "name": "drive-mode-bold",
       "color": "green"
     },
+    "Box": {
+      "name": "box-bold",
+      "color": "blue"
+    },
     "PencilPad": {
       "name": "edit-note-bold",
       "color": "grey"
