@@ -103,7 +103,7 @@ function cleanPageUrl(value) {
   const text = String(value || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 500);
   try {
     const url = new URL(text);
-    if (url.protocol === "https:" && url.hostname === "pedepalm.netlify.app" && (url.pathname === "/rac/collectionspay.html" || url.pathname === "/rac/racpay.html")) {
+    if (url.protocol === "https:" && url.hostname === "pedepalm.netlify.app" && url.pathname === "/rac/collectionspay.html") {
       return url.toString();
     }
   } catch {}
