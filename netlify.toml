@@ -91,6 +91,13 @@
   status = 200
   force = true
 
+# Old collections payment function name. Pages already open still post here.
+[[redirects]]
+  from = "/.netlify/functions/rac-pay"
+  to = "/.netlify/functions/collections-pay"
+  status = 200
+  force = true
+
 # Function source and server data (such as RAC backups) live under netlify/ and must not be served as pages.
 [[redirects]]
   from = "/netlify/*"
