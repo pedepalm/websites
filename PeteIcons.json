@@ -7,6 +7,14 @@
       "name": "gift-bold",
       "color": "red"
     },
+    "handclap": {
+      "name": "applause-bold",
+      "color": "blue"
+    },
+    "rocketlaunch": {
+      "name": "launch-regular",
+      "color": "blue"
+    },
     "Wait": {
       "name": "waiting-room-bold",
       "color": "blue"
